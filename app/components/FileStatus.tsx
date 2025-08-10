@@ -1,10 +1,8 @@
 'use client';
 
-interface UploadedFile {
-  sessionId: string;
-  fileName: string;
-  uploadedAt: Date;
-}
+import { UploadedFile } from "../types";
+
+
 
 interface FileStatusProps {
   uploadedFiles: UploadedFile[];

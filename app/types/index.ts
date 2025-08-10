@@ -41,6 +41,12 @@ export interface ProcessedFile {
   }[],
 }
 
+export interface UploadedFile {
+  sessionId: string;
+  fileName: string;
+  uploadedAt: Date;
+}
+
 export const AvaliableAgents = [
   /**
    * 负责提取知识点
@@ -78,3 +84,11 @@ export type AvaliableToolName = keyof typeof AvaliableTools
 export type AvaliableToolType = `tool-${AvaliableToolName}`
 
 export type AvaliabelRadioResult = 'success' | 'failed' | 'denied'
+
+export enum WorkflowStage {
+  extractingKnowledgePoints = 'extractingKnowledgePoints',
+  createdKnowledgeEntity = 'createdKnowledgeEntity',
+  designedKnowledgePlan = 'designedKnowledgePlan',
+  designedExam = 'designedExam',
+  buildedQuestion = 'buildedQuestion',
+}

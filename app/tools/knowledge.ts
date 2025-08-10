@@ -30,7 +30,6 @@ export const createKnowledgeEntity = tool({
   name: 'createKnowledgeEntity',
   description: `创建知识点entity` 
   +  '，但是在创建前，你必须先以markdown形式输出整理了知识模块和知识点，然后立调用这个工具'
-  // + ', 必须调用这个工具'
   ,
   inputSchema: createKnowledgeEntityInputSchema,
   outputSchema: z.object({

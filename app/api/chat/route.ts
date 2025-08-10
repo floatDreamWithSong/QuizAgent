@@ -1,14 +1,18 @@
-import { streamText, UIMessage, convertToModelMessages, tool, stepCountIs } from 'ai';
+import { streamText, UIMessage, convertToModelMessages, stepCountIs } from 'ai';
 import { llmRegistry } from '@/app/models';
 import { getFileSession } from "@/app/api/session/file";
 import { NextResponse } from "next/server";
 import { KnowledgePlannerSystemPrompt } from '@/app/prompts';
 import { switchToExamDesigner, switchToQuestionBuilder } from '@/app/tools/switchAgent';
-import { AvaliableAgent } from '@/app/types';
-import { createKnowledgeEntity } from '@/app/tools/knowledge';
+import { AvaliableAgent, WorkflowStage } from '@/app/types';
+import { createKnowledgeEntity, extendKnowledgeEntity } from '@/app/tools/knowledge';
+import { ExamDesignerSystemPrompt } from '@/app/prompts/exam-designer';
+import { getKnowledgePointsBySessionAction } from '@/app/actions/knowledge';
 
 export async function POST(req: Request) {
-  const { messages, fileSessionIds, agentName }: { messages: UIMessage[], fileSessionIds?: string[], agentName?: AvaliableAgent } = await req.json();
+  const { messages, fileSessionIds, agentName, chatSessionId, workflowStage }: { messages: UIMessage[], fileSessionIds?: string[], agentName?: AvaliableAgent, chatSessionId?: string, workflowStage?: WorkflowStage } = await req.json();
+  console.log('agentName', agentName);
+  console.log('workflowStage', workflowStage);
   const modelMessages = convertToModelMessages(messages)
 
   if (agentName === 'knowledge-analyst') {
@@ -36,7 +40,14 @@ export async function POST(req: Request) {
         switchToExamDesigner,
         createKnowledgeEntity,
       },
-      stopWhen: stepCountIs(10),
+      // toolChoice: workflowStage === WorkflowStage.extractingKnowledgePoints ? {
+      //   type: 'tool',
+      //   toolName: 'createKnowledgeEntity',
+      // } : workflowStage === WorkflowStage.createdKnowledgeEntity ? {
+      //   type: 'tool',
+      //   toolName: 'switchToExamDesigner',
+      // } : undefined,
+      stopWhen: stepCountIs(20),
     });
     return result.toUIMessageStreamResponse();
   }
@@ -44,10 +55,16 @@ export async function POST(req: Request) {
     const result = streamText({
       model: llmRegistry.languageModel('planner:question-designer'),
       messages: modelMessages,
-      system: KnowledgePlannerSystemPrompt,
+      system: ExamDesignerSystemPrompt,
       tools: {
-        switchToQuestionBuilder
+        switchToQuestionBuilder,
+        extendKnowledgeEntity
       },
+      // toolChoice: workflowStage === WorkflowStage.designedKnowledgePlan ? {
+      //   type: 'tool',
+      //   toolName: 'extendKnowledgeEntity',
+      // } : undefined,
+      stopWhen: stepCountIs(20),
     });
     return result.toUIMessageStreamResponse();
   }
@@ -57,6 +74,7 @@ export async function POST(req: Request) {
       messages: modelMessages,
       system: KnowledgePlannerSystemPrompt,
     });
+    return result.toUIMessageStreamResponse();
   }
   return NextResponse.json({ error: `Invalid agent name ${agentName}` }, { status: 400 })
 }

@@ -6,34 +6,34 @@ import { useRef, useState, useEffect } from "react";
 import FileUpload from "./components/FileUpload";
 import FileStatus from "./components/FileStatus";
 import AnimatedMarkdown from "./components/AnimatedMarkdown";
-import { AvaliabelRadioResult, AvaliableAgent, AvaliableToolType } from "./types";
+import { AvaliabelRadioResult, AvaliableAgent, AvaliableToolType, WorkflowStage } from "./types";
 import ErrorLine from "./components/ErrorLine";
-import { createKnowledgeEntityInputSchema } from "./tools/knowledge";
-import { createKnowledgeEntityAction } from "./actions/knowledge";
-import { z } from "zod";
-
-interface UploadedFile {
-  sessionId: string;
-  fileName: string;
-  uploadedAt: Date;
-}
+import HumanConfirm from "./components/HumanConfirm";
+import SchemaDisplay from "./components/SchemaDisplay";
+import KnowledgePointDisplay from "./components/KnowledgePointDisplay";
+import FollowUpInput from "./components/FollowUpInput";
+import { createKnowledgeEntityInputSchema, extendKnowledgeEntityInputSchema } from "./tools/knowledge";
+import { createKnowledgeEntityAction, extendKnowledgeEntityAction } from "./actions/knowledge";
+import { UploadedFile } from './types';
 
 export default function Chat() {
   const chatSessionId = useRef(crypto.randomUUID()).current;
-  const [declineReason, setDeclineReason] = useState<string>("");
   const [agentName, setAgentName] = useState<AvaliableAgent>("knowledge-analyst");
+  const [workflowStage, setWorkflowStage] = useState<WorkflowStage>(WorkflowStage.extractingKnowledgePoints);  
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [autoScroll, setAutoScroll] = useState<boolean>(true); // 控制是否自动滚动追踪输出
   const chatContainerRef = useRef<HTMLDivElement>(null); // 聊天容器引用
   const [userScrolledUp, setUserScrolledUp] = useState<boolean>(false); // 检测用户是否手动向上滚动
+  const [sessionStarted, setSessionStarted] = useState<boolean>(false); // 会话是否已开始
 
-  const { messages, sendMessage, status, stop, addToolResult } = useChat({
+  const { messages, sendMessage, status, stop, addToolResult,setMessages } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
       body: {
-        agentName,
+        chatSessionId,
       },
     }),
+    experimental_throttle: 100
   });
 
   // 检测用户滚动行为
@@ -75,12 +75,15 @@ export default function Chat() {
   const handleStart = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (canSendMessage) {
+      setSessionStarted(true); // 标记会话已开始
       sendMessage(undefined, {
         body: {
           fileSessionIds:
             uploadedFiles.length > 0
               ? uploadedFiles.map((file) => file.sessionId)
               : undefined,
+          agentName: "knowledge-analyst",
+          workflowStage: WorkflowStage.extractingKnowledgePoints,
         },
       });
     }
@@ -90,6 +93,23 @@ export default function Chat() {
     setUploadedFiles((prev) =>
       prev.filter((file) => file.sessionId !== sessionId)
     );
+  };
+
+  const handleResetSession = () => {
+    setSessionStarted(false);
+    setUploadedFiles([]);
+    setAgentName("knowledge-analyst");
+    setWorkflowStage(WorkflowStage.extractingKnowledgePoints);
+    setMessages([]);
+  };
+
+  const handleFollowUpSend = (message: string) => {
+    sendMessage({text: message}, {
+      body: {
+        agentName,
+        workflowStage,
+      },
+    });
   };
 
   const canSendMessage = uploadedFiles.length > 0;
@@ -117,179 +137,339 @@ export default function Chat() {
           )}
 
           {/* 聊天消息 */}
-          {messages.map((message) => (
-            <div key={message.id} className="whitespace-pre-wrap">
-              {/* {message.role === 'user' 
-              ? <div className='text-gray-500 bg-blue-300/30 rounded-md p-3 mb-2'>User: </div> 
-              : <div className='text-gray-500 bg-green-300/30 rounded-md p-3 mb-2'>AI: </div>} */}
-              {message.parts.map((part, i) => {
-                switch (part.type) {
-                  case "text":
-                    if (part.text.trim() === "") {
-                      return null;
-                    }
-                    return (
-                      <div key={`${message.id}-${i}`} className="ml-4">
-                        <AnimatedMarkdown stream={part.text} />
-                      </div>
-                    );
-                  case "reasoning":
-                    return (
-                      <div
-                        className="italic bg-gray-500/30 ml-4 p-2 rounded"
-                        key={`${message.id}-${i}`}
-                      >
+          {messages.map((message, messageIndex) => {
+            const isLastMessage = messageIndex === messages.length - 1;
+            const isAssistantMessage = message.role === 'assistant';
+            
+            return (
+              <div key={message.id} className="whitespace-pre-wrap">
+                {/* {message.role === 'user' 
+                ? <div className='text-gray-500 bg-blue-300/30 rounded-md p-3 mb-2'>User: </div> 
+                : <div className='text-gray-500 bg-green-300/30 rounded-md p-3 mb-2'>AI: </div>} */}
+                {message.parts.map((part, i) => {
+                  const isLastTextPart = i === message.parts.length - 1 && part.type === "text";
+                  const shouldShowFollowUp = isLastMessage && isAssistantMessage && isLastTextPart && sessionStarted && status === "ready";
+                  
+                  switch (part.type) {
+                    case "text":
+                      if (part.text.trim() === "") {
+                        return null;
+                      }
+                      return (
+                        <div key={`${message.id}-${i}`}>
+                          <div className="ml-4">
+                            <AnimatedMarkdown stream={part.text} />
+                          </div>
+                          {shouldShowFollowUp && (
+                            <div className="ml-4 mt-4">
+                              <FollowUpInput
+                                placeholder="继续提问或提供指导..."
+                                disabled={status !== "ready"}
+                                onSend={handleFollowUpSend}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    case "reasoning":
+                      return (
+                        <div
+                          className="italic bg-gray-500/30 ml-4 p-2 rounded"
+                          key={`${message.id}-${i}`}
+                        >
                         {part.text}
                       </div>
                     );
                   case "tool-switchToExamDesigner" satisfies AvaliableToolType:
-                    if (part.state === "input-available") {
-                      return (
-                        <div className="ml-4" key={`${message.id}-${i}`}>
-                          <div className="bg-blue-500/30 p-2 rounded">
-                            是否进入考卷设计？
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await addToolResult({
-                                  toolCallId: part.toolCallId,
-                                  tool: "switchToExamDesigner",
-                                  output: "success" satisfies AvaliabelRadioResult,
-                                });
-                                setAgentName("question-builder");
-                                sendMessage();
-                              }}
-                            >
-                              是
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await addToolResult({
-                                  toolCallId: part.toolCallId,
-                                  tool: "switchToExamDesigner",
-                                  output: "user-declined",
-                                });
-                                sendMessage();
-                              }}
-                            >
-                              否
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    }
                     if(part.state === 'output-error') {
                       return <ErrorLine key={`${message.id}-${i}`} error={"切换失败"} />;
                     }
-                    return null;
-                  case 'tool-createKnowledgeEntity' satisfies AvaliableToolType:
-                    return (
-                      <div className="ml-4" key={`${message.id}-${i}`}>
-                        <details open className="bg-gray-500/30 p-2 rounded">
-                        <summary className="bg-blue-500/30 p-2 rounded">
-                          创建知识点如下：
-                        </summary>
-                          {/* {JSON.stringify(part.input, null, 2)} */}
-                          {(part.input as z.infer<typeof createKnowledgeEntityInputSchema>)?.knowledgePoints?.map((item, index) => (
-                            <details open key={index}>
-                              <summary>{item.name}</summary>
-                              <p>{item.description}</p>
-                            </details>
-                          ))}
-                        </details>
-                        {
-                          part.state === 'input-available' && (
-                            <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                setDeclineReason("");
-                                // 调用server 创建知识点
-                                const {success, data, error} = createKnowledgeEntityInputSchema.safeParse(part.input);
-                                if(!success) {
-                                  console.error('[createKnowledgeEntity] Invalid input:', error);
-                                  await addToolResult({
-                                    toolCallId: part.toolCallId,
-                                    tool: "createKnowledgeEntity",
-                                    output: `failed: ${error}`,
-                                  });
-                                  sendMessage();
-                                  return;
-                                }
-                                const result = await createKnowledgeEntityAction(chatSessionId, data.knowledgePoints);
-                                if(!result.success) {
-                                  console.error('[createKnowledgeEntity] Failed to create knowledge entity:', result.error);
-                                  await addToolResult({
-                                    toolCallId: part.toolCallId,
-                                    tool: "createKnowledgeEntity",
-                                    output: `failed: ${result.error}`,
-                                  });
-                                  sendMessage();
-                                  return;
-                                }
-                                console.log('[createKnowledgeEntity] Successfully created knowledge entity:', result.data);
-                                await addToolResult({
-                                  toolCallId: part.toolCallId,
-                                  tool: "createKnowledgeEntity",
-                                  output: `success: ${JSON.stringify(result.data)}`,
-                                });
-                                sendMessage();
-                              }}
-                            >
-                              创建
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await addToolResult({
-                                  toolCallId: part.toolCallId,
-                                  tool: "createKnowledgeEntity",
-                                  output: `decline: ${declineReason.toString()}`,
-                                });
-                                sendMessage();
-                                setDeclineReason("");
-                              }}
-                            >
-                              拒绝，并说明原因
-                            </button>
-                            <input
-                              type="text"
-                              value={declineReason}
-                              onChange={(e) => setDeclineReason(e.target.value)}
-                              className="flex-1 bg-white/300"
-                            />
+                    if (part.state === "input-available") {
+                      return <HumanConfirm
+                        key={`${message.id}-${i}`}
+                        title="是否进入考卷设计？"
+                        confirmText="是"
+                        rejectText="否"
+                        onConfirm={async () => {
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "switchToExamDesigner",
+                            output: "success" satisfies AvaliabelRadioResult,
+                          });
+                          setAgentName("exam-designer");
+                          sendMessage(undefined,{
+                            body: {
+                              agentName: "exam-designer",
+                              workflowStage: WorkflowStage.createdKnowledgeEntity,
+                            }
+                          });
+                        }}
+                        onReject={async () => {
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "switchToExamDesigner",
+                            output: "user-declined",
+                          });
+                          sendMessage(undefined, {
+                            body: {
+                              agentName: "knowledge-analyst",
+                              workflowStage: WorkflowStage.extractingKnowledgePoints,
+                            },
+                          });
+                        }}
+                      >
+                        <div className="ml-4">
+                          <div className="bg-blue-500/30 p-2 rounded">
+                            是否进入考卷设计？
                           </div>
-                          )
-                        }
-                      </div>
-                    );
-                }
-              })}
-            </div>
-          ))}
+                        </div>
+                      </HumanConfirm>
+                    }
+
+                  case 'tool-createKnowledgeEntity' satisfies AvaliableToolType:
+                      return (
+                        <HumanConfirm
+                          key={`${message.id}-${i}`}
+                          title="创建知识点如下："
+                          confirmText="创建"
+                          rejectText="拒绝"
+                          canOperate={part.state === 'input-available'}
+                          onConfirm={async () => {
+                            // 调用server 创建知识点
+                            const {success, data, error} = createKnowledgeEntityInputSchema.safeParse(part.input);
+                            if(!success) {
+                              console.error('[createKnowledgeEntity] Invalid input:', error);
+                              await addToolResult({
+                                toolCallId: part.toolCallId,
+                                tool: "createKnowledgeEntity",
+                                output: `failed: ${error}`,
+                              });
+                              sendMessage(void 0,{
+                                body: {
+                                  agentName: "knowledge-analyst",
+                                  workflowStage: WorkflowStage.extractingKnowledgePoints,
+                                }
+                              });
+                              return;
+                            }
+                            const result = await createKnowledgeEntityAction(chatSessionId, data.knowledgePoints);
+                            if(!result.success) {
+                              console.error('[createKnowledgeEntity] Failed to create knowledge entity:', result.error);
+                              await addToolResult({
+                                toolCallId: part.toolCallId,
+                                tool: "createKnowledgeEntity",
+                                output: `failed: ${result.error}`,
+                              });
+                              sendMessage(undefined, {
+                                body: {
+                                  agentName: "knowledge-analyst",
+                                  workflowStage: WorkflowStage.extractingKnowledgePoints,
+                                },
+                              });
+                              return;
+                            }
+                            console.log('[createKnowledgeEntity] Successfully created knowledge entity:', result.data);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "createKnowledgeEntity",
+                              output: `success: ${JSON.stringify(result.data)}`,
+                            });
+                            setWorkflowStage(WorkflowStage.createdKnowledgeEntity);
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "knowledge-analyst",
+                                workflowStage: WorkflowStage.createdKnowledgeEntity,
+                              },
+                            });
+                          }}
+                          onReject={async (reason) => {
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "createKnowledgeEntity",
+                              output: `decline: ${reason}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "knowledge-analyst",
+                                workflowStage: WorkflowStage.extractingKnowledgePoints,
+                              },
+                            });
+                          }}
+                        >
+                          <KnowledgePointDisplay data={part.input} type="create" />
+                        </HumanConfirm>
+                      );
+
+                  case 'tool-extendKnowledgeEntity' satisfies AvaliableToolType:
+                    if (part.state === 'output-error') {
+                      return <ErrorLine key={`${message.id}-${i}`} error="扩展知识点失败" />;
+                    }
+                      return (
+                        <HumanConfirm
+                          key={`${message.id}-${i}`}
+                          title="扩展知识点考察设计："
+                          confirmText="应用设计"
+                          rejectText="拒绝设计"
+                          confirmButtonClass="bg-purple-500 hover:bg-purple-600"
+                          rejectButtonClass="bg-red-500 hover:bg-red-600"
+                          reasonPlaceholder="拒绝原因（可选）"
+                          canOperate={part.state === 'input-available'}
+                          onConfirm={async () => {
+                            // 调用server 扩展知识点
+                            const {success, data, error} = extendKnowledgeEntityInputSchema.safeParse(part.input);
+                            if(!success) {
+                              console.error('[extendKnowledgeEntity] Invalid input:', error);
+                              await addToolResult({
+                                toolCallId: part.toolCallId,
+                                tool: "extendKnowledgeEntity",
+                                output: `failed: ${error}`,
+                              });
+                              sendMessage(undefined, {
+                                body: {
+                                  agentName: "exam-designer",
+                                  workflowStage: WorkflowStage.createdKnowledgeEntity,
+                                },
+                              });
+                              return;
+                            }
+                            const result = await extendKnowledgeEntityAction(chatSessionId, data.knowledgePoints);
+                            if(!result.success) {
+                              console.error('[extendKnowledgeEntity] Failed to extend knowledge entity:', result.error);
+                              await addToolResult({
+                                toolCallId: part.toolCallId,
+                                tool: "extendKnowledgeEntity",
+                                output: `failed: ${result.error}`,
+                              });
+                              sendMessage(undefined, {
+                                body: {
+                                  agentName: "exam-designer",
+                                  workflowStage: WorkflowStage.createdKnowledgeEntity,
+                                },
+                              });
+                              return;
+                            }
+                            console.log('[extendKnowledgeEntity] Successfully extended knowledge entity:', result.data);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "extendKnowledgeEntity",
+                              output: `success: ${JSON.stringify(result.data)}`,
+                            });
+                            setWorkflowStage(WorkflowStage.designedKnowledgePlan);
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.designedKnowledgePlan,
+                              },
+                            });
+                          }}
+                          onReject={async (reason) => {
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "extendKnowledgeEntity",
+                              output: `decline: ${reason}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.createdKnowledgeEntity,
+                              },
+                            });
+                          }}
+                        >
+                          <SchemaDisplay data={part.input} />
+                          <KnowledgePointDisplay data={part.input} type="extend" />
+                        </HumanConfirm>
+                      );
+                  }
+                })}
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {/* 右侧：用户操作区域 */}
       <div className="w-96 border-l border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-6 flex flex-col">
         <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-6">
-          操作面板
+          {sessionStarted ? "会话控制" : "操作面板"}
         </h2>
 
-        {/* 文件上传区域 */}
-        <FileUpload onFileUploaded={handleFileUploaded} />
+        {!sessionStarted ? (
+          <>
+            {/* 文件上传区域 */}
+            <FileUpload onFileUploaded={handleFileUploaded} />
 
-        {/* 文件状态显示 */}
-        <FileStatus
-          uploadedFiles={uploadedFiles}
-          onRemoveFile={handleRemoveFile}
-        />
+            {/* 文件状态显示 */}
+            <FileStatus
+              uploadedFiles={uploadedFiles}
+              onRemoveFile={handleRemoveFile}
+            />
 
-        {/* 追踪输出选项 */}
-        <div className="mt-6 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+            {/* 开始工作按钮区域 */}
+            <div className="mt-auto">
+              <form onSubmit={handleStart}>
+                {!canSendMessage && (
+                  <div className="text-sm text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-3 py-2 rounded-md mb-4 text-center">
+                    请先上传并处理文件
+                  </div>
+                )}
+                <button
+                  type="submit"
+                  disabled={!canSendMessage}
+                  className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-md transition-colors"
+                >
+                  {canSendMessage ? "开始工作" : "请上传文件"}
+                </button>
+              </form>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* 会话信息 */}
+            <div className="mb-6 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+              <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200 mb-2">
+                会话信息
+              </h3>
+              <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                <p>当前代理: <span className="font-semibold text-blue-600 dark:text-blue-400">{agentName}</span></p>
+                <p>文件数量: <span className="font-semibold">{uploadedFiles.length}</span></p>
+                <p>消息数量: <span className="font-semibold">{messages.length}</span></p>
+                <p>会话ID: <span className="font-mono text-xs">{chatSessionId.slice(0, 8)}...</span></p>
+                <p>当前阶段: <span className="font-semibold">{workflowStage}</span></p>
+              </div>
+            </div>
+
+            {/* 会话控制按钮 */}
+            <div className="space-y-3 mb-6">
+              {status === "streaming" ? (
+                <button
+                  onClick={stop}
+                  className="w-full bg-red-500 hover:bg-red-600 text-white font-medium py-3 px-4 rounded-md transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>⏸</span> 停止生成
+                </button>
+              ) : (
+                <div className="text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-md text-center">
+                  {status === "submitted" && "正在连接..."}
+                  {status === "ready" && "等待响应..."}
+                  {status === "error" && "发生错误"}
+                </div>
+              )}
+              
+              {/* 重置会话按钮 */}
+              <button
+                onClick={handleResetSession}
+                disabled={status === "streaming" || status === "submitted"}
+                className="w-full bg-gray-500 hover:bg-gray-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-2 px-4 rounded-md transition-colors flex items-center justify-center gap-2 text-sm"
+              >
+                <span>🔄</span> 重置会话
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* 追踪输出选项 - 始终显示 */}
+        <div className="mt-auto p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
           <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200 mb-3">
             显示设置
           </h3>
@@ -320,50 +500,6 @@ export default function Chat() {
               回到底部 ↓
             </button>
           )}
-        </div>
-
-        {/* 开始工作按钮区域 */}
-        <div className="mt-auto">
-          <form onSubmit={handleStart}>
-            {!canSendMessage && (
-              <div className="text-sm text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-3 py-2 rounded-md mb-4 text-center">
-                请先上传并处理文件
-              </div>
-            )}
-            {status === "submitted" && (
-              <div className="text-sm text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-3 py-2 rounded-md mb-4 text-center">
-                正在连接...
-              </div>
-            )}
-            {status === "streaming" && (
-              <div className="text-sm text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/30 px-3 py-2 rounded-md mb-4 text-center">
-                正在生成...
-                <button
-                  type="button"
-                  onClick={stop}
-                  className="w-full bg-red-500 hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-md transition-colors"
-                >
-                  停止
-                </button>
-              </div>
-            )}
-            {status === "error" && (
-              <div className="text-sm text-red-600 dark:text-red-400 bg-red-100 dark:bg-red-900/30 px-3 py-2 rounded-md mb-4 text-center">
-                发生错误
-              </div>
-            )}
-            <button
-              type="submit"
-              disabled={
-                !canSendMessage ||
-                status === "submitted" ||
-                status === "streaming"
-              }
-              className="w-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-medium py-3 px-4 rounded-md transition-colors"
-            >
-              {canSendMessage ? "开始工作" : "请上传文件"}
-            </button>
-          </form>
         </div>
       </div>
     </div>
