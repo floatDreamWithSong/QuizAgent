@@ -18,3 +18,16 @@ export interface ProcessedFileRow {
   session_id: string
   expires_at: string
 }
+
+// 知识点数据库表类型
+export interface KnowledgePointRow {
+  id: number
+  created_at: string
+  updated_at: string
+  kid: string // 知识点ID（用户定义的标识符）
+  name: string // 知识点名称
+  description: string // 知识点内容描述
+  difficulty?: 'easy' | 'medium' | 'hard' | 'extreme' | null // 知识点难度等级
+  weight?: 'low' | 'medium' | 'high' | 'extreme' | null // 知识点考察占比权重
+  session_id: string // 会话ID，用于区分不同的会话
+}

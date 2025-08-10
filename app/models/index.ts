@@ -53,7 +53,7 @@ export const llmRegistry = createProviderRegistry({
   }),
   executor: customProvider({
     languageModels: {
-      'question-generator': wrapLanguageModel({
+      'question-builder': wrapLanguageModel({
         model: createOpenAI({
           apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
           baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,

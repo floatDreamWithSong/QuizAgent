@@ -9,7 +9,7 @@ export type KnowledgeGraphNode<T extends 'point' | 'module'> = {
 } & (T extends 'point' ? {
   detail: string;
 } : {
-  subNodes: KnowledgeGraphNode<'module'|'point'>[]|null;
+  children: KnowledgeGraphNode<'module'|'point'>[]|null;
 })
 
 /* ---------- 2. 递归 Schema ---------- */
@@ -27,7 +27,7 @@ const KnowledgeUnit: z.ZodType<KnowledgeGraphNode<'point' | 'module'>> = z.lazy(
       id: z.string().describe('The id of the node'),
       name: z.string().describe('The name of the knowledge module'),
       type: z.literal('module'),
-      subNodes: z.array(KnowledgeUnit).nullable().describe('The sub nodes of the module, can be null if the module has no avaliable knowledge points'),
+      children: z.array(KnowledgeUnit).nullable().describe('The sub nodes of the module, can be null if the module has no avaliable knowledge points'),
     }),
   ])
 );
