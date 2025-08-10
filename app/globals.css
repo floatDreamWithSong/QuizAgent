@@ -1,8 +1,11 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@plugin "@tailwindcss/typography";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  /* --container-md: 50%; */
 }
 
 @theme inline {
