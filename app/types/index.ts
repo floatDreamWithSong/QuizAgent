@@ -1,5 +1,6 @@
 import { createKnowledgeEntity, extendKnowledgeEntity } from "../tools/knowledge"
 import { switchToExamDesigner, switchToQuestionBuilder } from "../tools/switchAgent"
+import { designQuestionTypeForExam, relateKnowledgePointForQuestion } from "../tools/exam-design"
 
 export const AvaliableVisualModels = [
   'Qwen/Qwen2.5-VL-72B-Instruct',
@@ -78,6 +79,8 @@ export const AvaliableTools = {
   switchToQuestionBuilder,
   createKnowledgeEntity,
   extendKnowledgeEntity,
+  designQuestionTypeForExam,
+  relateKnowledgePointForQuestion,
 }
 export type AvaliableToolName = keyof typeof AvaliableTools
 
@@ -89,6 +92,7 @@ export enum WorkflowStage {
   extractingKnowledgePoints = 'extractingKnowledgePoints',
   createdKnowledgeEntity = 'createdKnowledgeEntity',
   designedKnowledgePlan = 'designedKnowledgePlan',
+  designedQuestionTypes = 'designedQuestionTypes',
   designedExam = 'designedExam',
   buildedQuestion = 'buildedQuestion',
 }

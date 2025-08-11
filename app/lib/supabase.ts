@@ -31,3 +31,37 @@ export interface KnowledgePointRow {
   weight?: 'low' | 'medium' | 'high' | 'extreme' | null // 知识点考察占比权重
   session_id: string // 会话ID，用于区分不同的会话
 }
+
+// 考试设计数据库表类型
+export interface ExamDesignRow {
+  id: number
+  created_at: string
+  updated_at: string
+  session_id: string // 会话ID
+  name: string // 考试设计名称
+  description?: string // 考试设计描述
+  total_questions: number // 总题目数量
+  status: 'draft' | 'designed' | 'completed' // 设计状态
+}
+
+// 题目类型设计数据库表类型
+export interface QuestionTypeRow {
+  id: number
+  created_at: string
+  updated_at: string
+  exam_design_id: number // 考试设计ID
+  question_type: '计算型' | '证明型' | '文本知识型' // 题目类型
+  question_form: '选择题' | '判断题' | '填空题' | '简答题' // 题目表现形式
+  count: number // 题目数量
+}
+
+// 题目知识点关联数据库表类型
+export interface QuestionKnowledgeRelationRow {
+  id: number
+  created_at: string
+  updated_at: string
+  exam_design_id: number // 考试设计ID
+  question_order: number // 题目编号
+  knowledge_point_kids: string[] // 关联的知识点kid列表
+  session_id: string // 会话ID
+}

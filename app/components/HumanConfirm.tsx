@@ -44,17 +44,17 @@ const HumanConfirm: React.FC<HumanConfirmProps> = ({
   const [reason, setReason] = useState<string>("");
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  const handleConfirm = async () => {
+  const handleConfirm = () => {
     setIsProcessing(true);
     try {
-      await onConfirm();
+      onConfirm();
     } finally {
       setIsProcessing(false);
       setReason("");
     }
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     setIsProcessing(true);
     try {
       onReject(reason);

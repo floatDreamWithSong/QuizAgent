@@ -7,10 +7,10 @@ import { switchToExamDesigner, switchToQuestionBuilder } from '@/app/tools/switc
 import { AvaliableAgent, WorkflowStage } from '@/app/types';
 import { createKnowledgeEntity, extendKnowledgeEntity } from '@/app/tools/knowledge';
 import { ExamDesignerSystemPrompt } from '@/app/prompts/exam-designer';
-import { getKnowledgePointsBySessionAction } from '@/app/actions/knowledge';
+import { designQuestionTypeForExam, relateKnowledgePointForQuestion } from '@/app/tools/exam-design';
 
 export async function POST(req: Request) {
-  const { messages, fileSessionIds, agentName, chatSessionId, workflowStage }: { messages: UIMessage[], fileSessionIds?: string[], agentName?: AvaliableAgent, chatSessionId?: string, workflowStage?: WorkflowStage } = await req.json();
+  const { messages, fileSessionIds, agentName, workflowStage }: { messages: UIMessage[], fileSessionIds?: string[], agentName?: AvaliableAgent, workflowStage?: WorkflowStage } = await req.json();
   console.log('agentName', agentName);
   console.log('workflowStage', workflowStage);
   const modelMessages = convertToModelMessages(messages)
@@ -58,7 +58,9 @@ export async function POST(req: Request) {
       system: ExamDesignerSystemPrompt,
       tools: {
         switchToQuestionBuilder,
-        extendKnowledgeEntity
+        extendKnowledgeEntity,
+        designQuestionTypeForExam,
+        relateKnowledgePointForQuestion
       },
       // toolChoice: workflowStage === WorkflowStage.designedKnowledgePlan ? {
       //   type: 'tool',

@@ -1,8 +1,9 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, DeepPartial } from "ai";
 import { useRef, useState, useEffect } from "react";
+import { z } from "zod";
 import FileUpload from "./components/FileUpload";
 import FileStatus from "./components/FileStatus";
 import AnimatedMarkdown from "./components/AnimatedMarkdown";
@@ -14,7 +15,12 @@ import KnowledgePointDisplay from "./components/KnowledgePointDisplay";
 import FollowUpInput from "./components/FollowUpInput";
 import { createKnowledgeEntityInputSchema, extendKnowledgeEntityInputSchema } from "./tools/knowledge";
 import { createKnowledgeEntityAction, extendKnowledgeEntityAction } from "./actions/knowledge";
+import { QuestionTypeInputSchema, relateKnowledgePointForQuestionInputSchema, QuestionTypeInput } from "./tools/exam-design";
+import { createQuestionDesignForExamAction, relateKnowledgePointForQuestionAction } from "./actions/exam-design";
+import ExamDesignDisplay from "./components/ExamDesignDisplay";
+import EnhancedExamRelationDisplay from "./components/EnhancedExamRelationDisplay";
 import { UploadedFile } from './types';
+import { BasicKnowledgePoint, ExtendedKnowledgePoint } from "./tools/knowledge";
 
 export default function Chat() {
   const chatSessionId = useRef(crypto.randomUUID()).current;
@@ -25,13 +31,15 @@ export default function Chat() {
   const chatContainerRef = useRef<HTMLDivElement>(null); // 聊天容器引用
   const [userScrolledUp, setUserScrolledUp] = useState<boolean>(false); // 检测用户是否手动向上滚动
   const [sessionStarted, setSessionStarted] = useState<boolean>(false); // 会话是否已开始
+  
+  // 前端状态管理
+  const [createdKnowledgePoints, setCreatedKnowledgePoints] = useState<BasicKnowledgePoint[]>([]);
+  const [extendedKnowledgePoints, setExtendedKnowledgePoints] = useState<ExtendedKnowledgePoint[]>([]);
+  const [questionTypeDesign, setQuestionTypeDesign] = useState<QuestionTypeInput | null>(null);
 
   const { messages, sendMessage, status, stop, addToolResult,setMessages } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
-      body: {
-        chatSessionId,
-      },
     }),
     experimental_throttle: 100
   });
@@ -39,10 +47,8 @@ export default function Chat() {
   // 检测用户滚动行为
   const handleScroll = () => {
     if (!chatContainerRef.current) return;
-    
     const container = chatContainerRef.current;
-    const isAtBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 5; // 5px 的容差
-    
+    const isAtBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 20;
     setUserScrolledUp(!isAtBottom);
   };
 
@@ -101,6 +107,10 @@ export default function Chat() {
     setAgentName("knowledge-analyst");
     setWorkflowStage(WorkflowStage.extractingKnowledgePoints);
     setMessages([]);
+    // 重置前端状态
+    setCreatedKnowledgePoints([]);
+    setExtendedKnowledgePoints([]);
+    setQuestionTypeDesign(null);
   };
 
   const handleFollowUpSend = (message: string) => {
@@ -143,9 +153,6 @@ export default function Chat() {
             
             return (
               <div key={message.id} className="whitespace-pre-wrap">
-                {/* {message.role === 'user' 
-                ? <div className='text-gray-500 bg-blue-300/30 rounded-md p-3 mb-2'>User: </div> 
-                : <div className='text-gray-500 bg-green-300/30 rounded-md p-3 mb-2'>AI: </div>} */}
                 {message.parts.map((part, i) => {
                   const isLastTextPart = i === message.parts.length - 1 && part.type === "text";
                   const shouldShowFollowUp = isLastMessage && isAssistantMessage && isLastTextPart && sessionStarted && status === "ready";
@@ -204,11 +211,11 @@ export default function Chat() {
                             }
                           });
                         }}
-                        onReject={async () => {
+                        onReject={async (reason: string) => {
                           await addToolResult({
                             toolCallId: part.toolCallId,
                             tool: "switchToExamDesigner",
-                            output: "user-declined",
+                            output: `user-declined: ${reason}`,
                           });
                           sendMessage(undefined, {
                             body: {
@@ -269,6 +276,8 @@ export default function Chat() {
                               return;
                             }
                             console.log('[createKnowledgeEntity] Successfully created knowledge entity:', result.data);
+                            // 保存创建的知识点到前端状态
+                            setCreatedKnowledgePoints(data.knowledgePoints);
                             await addToolResult({
                               toolCallId: part.toolCallId,
                               tool: "createKnowledgeEntity",
@@ -349,6 +358,8 @@ export default function Chat() {
                               return;
                             }
                             console.log('[extendKnowledgeEntity] Successfully extended knowledge entity:', result.data);
+                            // 保存扩展的知识点到前端状态
+                            setExtendedKnowledgePoints(data.knowledgePoints);
                             await addToolResult({
                               toolCallId: part.toolCallId,
                               tool: "extendKnowledgeEntity",
@@ -380,6 +391,173 @@ export default function Chat() {
                           <KnowledgePointDisplay data={part.input} type="extend" />
                         </HumanConfirm>
                       );
+
+                  case 'tool-designQuestionTypeForExam' satisfies AvaliableToolType:
+                    if (part.state === 'output-error') {
+                      return <ErrorLine key={`${message.id}-${i}`} error="题型设计失败" />;
+                    }
+                    return (
+                      <HumanConfirm
+                        key={`${message.id}-${i}`}
+                        title="考试题型设计如下："
+                        confirmText="确认设计"
+                        rejectText="拒绝设计"
+                        confirmButtonClass="bg-blue-500 hover:bg-blue-600"
+                        rejectButtonClass="bg-red-500 hover:bg-red-600"
+                        reasonPlaceholder="拒绝原因（可选）"
+                        canOperate={part.state === 'input-available'}
+                        onConfirm={async () => {
+                          // 调用server 创建题型设计
+                          const {success, data, error} = QuestionTypeInputSchema.safeParse(part.input);
+                          if(!success) {
+                            console.error('[designQuestionTypeForExam] Invalid input:', error);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "designQuestionTypeForExam",
+                              output: `failed: ${error}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.designedKnowledgePlan,
+                              },
+                            });
+                            return;
+                          }
+                          const result = await createQuestionDesignForExamAction(chatSessionId, data);
+                          if(!result.success) {
+                            console.error('[designQuestionTypeForExam] Failed to create question design:', result.error);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "designQuestionTypeForExam",
+                              output: `failed: ${result.error}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.designedKnowledgePlan,
+                              },
+                            });
+                            return;
+                          }
+                          console.log('[designQuestionTypeForExam] Successfully created question design:', result.data);
+                          // 保存题型设计到前端状态
+                          setQuestionTypeDesign(data);
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "designQuestionTypeForExam",
+                            output: `success: ${JSON.stringify(result.data)}`,
+                          });
+                          setWorkflowStage(WorkflowStage.designedQuestionTypes);
+                          sendMessage(undefined, {
+                            body: {
+                              agentName: "exam-designer",
+                              workflowStage: WorkflowStage.designedQuestionTypes,
+                            },
+                          });
+                        }}
+                        onReject={async (reason) => {
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "designQuestionTypeForExam",
+                            output: `decline: ${reason}`,
+                          });
+                          sendMessage(undefined, {
+                            body: {
+                              agentName: "exam-designer",
+                              workflowStage: WorkflowStage.designedKnowledgePlan,
+                            },
+                          });
+                        }}
+                      >
+                        <ExamDesignDisplay data={part.input} />
+                      </HumanConfirm>
+                    );
+
+                  case 'tool-relateKnowledgePointForQuestion' satisfies AvaliableToolType:
+                    if (part.state === 'output-error') {
+                      return <ErrorLine key={`${message.id}-${i}`} error="知识点关联失败" />;
+                    }
+                    return (
+                      <HumanConfirm
+                        key={`${message.id}-${i}`}
+                        title="题目知识点关联设计如下："
+                        confirmText="确认关联"
+                        rejectText="拒绝关联"
+                        confirmButtonClass="bg-purple-500 hover:bg-purple-600"
+                        rejectButtonClass="bg-red-500 hover:bg-red-600"
+                        reasonPlaceholder="拒绝原因（可选）"
+                        canOperate={part.state === 'input-available'}
+                        onConfirm={async () => {
+                          // 调用server 创建知识点关联
+                          const {success, data, error} = relateKnowledgePointForQuestionInputSchema.safeParse(part.input);
+                          if(!success) {
+                            console.error('[relateKnowledgePointForQuestion] Invalid input:', error);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "relateKnowledgePointForQuestion",
+                              output: `failed: ${error}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.designedQuestionTypes,
+                              },
+                            });
+                            return;
+                          }
+                          const result = await relateKnowledgePointForQuestionAction(chatSessionId, data);
+                          if(!result.success) {
+                            console.error('[relateKnowledgePointForQuestion] Failed to create knowledge relations:', result.error);
+                            await addToolResult({
+                              toolCallId: part.toolCallId,
+                              tool: "relateKnowledgePointForQuestion",
+                              output: `failed: ${result.error}`,
+                            });
+                            sendMessage(undefined, {
+                              body: {
+                                agentName: "exam-designer",
+                                workflowStage: WorkflowStage.designedQuestionTypes,
+                              },
+                            });
+                            return;
+                          }
+                          console.log('[relateKnowledgePointForQuestion] Successfully created knowledge relations:', result.data);
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "relateKnowledgePointForQuestion",
+                            output: `success: ${JSON.stringify(result.data)}`,
+                          });
+                          setWorkflowStage(WorkflowStage.designedExam);
+                          sendMessage(undefined, {
+                            body: {
+                              agentName: "exam-designer",
+                              workflowStage: WorkflowStage.designedExam,
+                            },
+                          });
+                        }}
+                        onReject={async (reason) => {
+                          await addToolResult({
+                            toolCallId: part.toolCallId,
+                            tool: "relateKnowledgePointForQuestion",
+                            output: `decline: ${reason}`,
+                          });
+                          sendMessage(undefined, {
+                            body: {
+                              agentName: "exam-designer",
+                              workflowStage: WorkflowStage.designedQuestionTypes,
+                            },
+                          });
+                        }}
+                      >
+                        <EnhancedExamRelationDisplay
+                          relationData={part.input as DeepPartial<z.infer<typeof relateKnowledgePointForQuestionInputSchema>>}
+                          questionTypeDesign={questionTypeDesign}
+                          knowledgePoints={createdKnowledgePoints}
+                          extendedKnowledgePoints={extendedKnowledgePoints}
+                        />
+                      </HumanConfirm>
+                    );
                   }
                 })}
               </div>

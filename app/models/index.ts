@@ -41,7 +41,7 @@ export const llmRegistry = createProviderRegistry({
         model: createOpenAI({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
-        }).chat('Qwen/Qwen3-235B-A22B-Thinking-2507' satisfies AvaliablePlannerModel),
+        }).chat('Qwen/Qwen3-235B-A22B-Instruct-2507' satisfies AvaliablePlannerModel),
         middleware: defaultSettingsMiddleware({
           settings: {
             providerOptions: {
