@@ -50,3 +50,8 @@ export const extendKnowledgeEntity = tool({
     result: z.string().describe('执行结果，如果成功，返回success，否则返回failed'),
   })
 }) // 实际是通过前端post数据库创建
+
+export const KnowledgeToolSet = {
+  createKnowledgeEntity,
+  extendKnowledgeEntity,
+}

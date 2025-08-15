@@ -49,3 +49,7 @@ export const relateKnowledgePointForQuestion = tool({
   })
 })
 
+export const ExamDesignToolSet = {
+  designQuestionTypeForExam,
+  relateKnowledgePointForQuestion,
+}

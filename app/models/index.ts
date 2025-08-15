@@ -2,6 +2,7 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { createProviderRegistry, customProvider, defaultSettingsMiddleware, wrapLanguageModel } from 'ai';
 import { AvaliableExecutorModel, AvaliablePlannerModel, AvaliableVisualModel } from '../types';
 import { createDeepSeek } from '@ai-sdk/deepseek';
+import { createGateway } from '@ai-sdk/gateway';
 
 export const llmRegistry = createProviderRegistry({
   image: customProvider({
@@ -23,10 +24,10 @@ export const llmRegistry = createProviderRegistry({
   planner: customProvider({
     languageModels: {
       'knowledge-analyzer': wrapLanguageModel({
-        model: createOpenAI({
+        model: createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
-        }).chat('Qwen/Qwen3-235B-A22B-Instruct-2507' satisfies AvaliablePlannerModel),
+        }).chat('deepseek-chat'),
         middleware: defaultSettingsMiddleware({
           settings: {
             providerOptions: {
@@ -38,26 +39,38 @@ export const llmRegistry = createProviderRegistry({
         }),
       }),
       'question-designer': wrapLanguageModel({
-        model: createOpenAI({
+        model: createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
-        }).chat('Qwen/Qwen3-235B-A22B-Instruct-2507' satisfies AvaliablePlannerModel),
+        }).chat('deepseek-chat'),
         middleware: defaultSettingsMiddleware({
           settings: {
             providerOptions: {
             },
           },
         }),
-      })
+      }),
     }
   }),
   executor: customProvider({
     languageModels: {
-      'question-builder': wrapLanguageModel({
-        model: createOpenAI({
+      'task-scheduler': wrapLanguageModel({
+        model: createDeepSeek({
           apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
           baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,
-        }).chat('moonshotai/Kimi-K2-Instruct' satisfies AvaliableExecutorModel),
+        }).languageModel('deepseek-chat'),
+        middleware: defaultSettingsMiddleware({
+          settings: {
+            providerOptions: {
+            },
+          },
+        }),
+      }),
+      'question-builder': wrapLanguageModel({
+        model: createDeepSeek({
+          apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
+          baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,
+        }).languageModel('deepseek-chat'),
         middleware: defaultSettingsMiddleware({
           settings: {
             providerOptions: {
@@ -78,7 +91,7 @@ export const llmRegistry = createProviderRegistry({
           settings: {
             providerOptions: {
               deepseek: {
-                reasoningEffort: 'high',
+                // reasoningEffort: 'high',
               },
             },
           },

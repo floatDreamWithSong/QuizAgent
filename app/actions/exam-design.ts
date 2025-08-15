@@ -231,3 +231,69 @@ export const relateKnowledgePointForQuestionAction = async (sessionId: string, r
     };
   }
 }
+
+// 获取会话的题目设计信息
+export async function getSessionQuestionesAction(sessionId: string) {
+  try {
+    // 检查 sessionId 是否有效
+    if (!sessionId || !sessionId.trim()) {
+      console.error('[getSessionQuestionesAction] Invalid sessionId:', sessionId);
+      return [];
+    }
+
+    console.log(`[getSessionQuestionesAction] Fetching question designs for session:`, sessionId);
+
+    // 查询该会话的考试设计
+    const { data: examDesign, error: examError } = await supabase
+      .from('exam_designs')
+      .select('*')
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (examError || !examDesign) {
+      console.log('[getSessionQuestionesAction] No exam design found for session:', sessionId);
+      return [];
+    }
+
+    // 查询题目类型
+    const { data: questionTypes, error: qtError } = await supabase
+      .from('question_types')
+      .select('*')
+      .eq('exam_design_id', examDesign.id);
+
+    if (qtError) {
+      console.error('[getSessionQuestionesAction] Error fetching question types:', qtError);
+      return [];
+    }
+
+    // 查询题目与知识点的关联关系
+    const { data: relations, error: relError } = await supabase
+      .from('question_knowledge_relations')
+      .select('*')
+      .eq('exam_design_id', examDesign.id);
+
+    if (relError) {
+      console.error('[getSessionQuestionesAction] Error fetching relations:', relError);
+      return [];
+    }
+
+    // 组合数据
+    const result = {
+      examDesign,
+      questionTypes: questionTypes || [],
+      relations: relations || []
+    };
+
+    console.log('[getSessionQuestionesAction] Successfully fetched question design data');
+    return result;
+
+  } catch (error) {
+    console.error('[getSessionQuestionesAction] Unexpected error:', error);
+    return [];
+  }
+}
+
+// 导出 getKnowledgePointsRelatedQuestionTypeAction (修复导入错误)
+export const getKnowledgePointsRelatedQuestionTypeAction = getSessionQuestionesAction;

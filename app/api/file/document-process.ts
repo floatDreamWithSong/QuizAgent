@@ -3,7 +3,7 @@ import pLimit from 'p-limit'
 import { logger } from '@/app/utils/logger'
 import { llmRegistry } from "@/app/models"
 import { ProcessedFile } from "@/app/types"
-import { ImageReaderSystemPrompt } from "@/app/prompts"
+import { ImageReaderSystemPrompt } from "@/app/prompts/image"
 
 // 图片并发处理数量
 const MAX_IMAGE_CONCURRENT = 5

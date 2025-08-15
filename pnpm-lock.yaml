@@ -11,12 +11,21 @@ importers:
       '@ai-sdk/deepseek':
         specifier: ^1.0.3
         version: 1.0.3(zod@4.0.16)
+      '@ai-sdk/gateway':
+        specifier: ^1.0.6
+        version: 1.0.6(zod@4.0.16)
+      '@ai-sdk/mistral':
+        specifier: ^2.0.4
+        version: 2.0.4(zod@4.0.16)
       '@ai-sdk/openai':
         specifier: ^2.0.7
         version: 2.0.7(zod@4.0.16)
       '@ai-sdk/react':
         specifier: ^2.0.8
         version: 2.0.8(react@19.1.0)(zod@4.0.16)
+      '@ai-sdk/xai':
+        specifier: ^2.0.6
+        version: 2.0.6(zod@4.0.16)
       '@ant-design/charts':
         specifier: ^2.6.1
         version: 2.6.1(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(workerize-loader@2.0.2(webpack@5.101.0))
@@ -41,6 +50,9 @@ importers:
       next:
         specifier: 15.4.6
         version: 15.4.6(@opentelemetry/api@1.9.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      openai-zod-to-json-schema:
+        specifier: ^1.1.2
+        version: 1.1.2(zod@4.0.16)
       p-limit:
         specifier: ^6.2.0
         version: 6.2.0
@@ -120,8 +132,26 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4
 
+  '@ai-sdk/gateway@1.0.6':
+    resolution: {integrity: sha512-JuSj1MtTr4vw2VBBth4wlbciQnQIV0o1YV9qGLFA+r85nR5H+cJp3jaYE0nprqfzC9rYG8w9c6XGHB3SDKgcgA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
+  '@ai-sdk/mistral@2.0.4':
+    resolution: {integrity: sha512-axHV9qmHqY2XocPwqCIqYkCrwCJHtGVquvs8+1n3tnxrPjEPrmpbUYDYuwKdu/LoTR1Vyto6SzkXQaUklXt2ZA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
   '@ai-sdk/openai-compatible@1.0.3':
     resolution: {integrity: sha512-SE49TeOGppPtP4GTOXAl7WOhXXx42/VKpei3pNozjrD8NTkLX29Mib5t06VB5leaMjHNmyJMLECiWbWQV5W1ug==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
+  '@ai-sdk/openai-compatible@1.0.6':
+    resolution: {integrity: sha512-QeujvwQOMMqx1FF8sOh9nc8Mt5fwB45Gyy60iTq9vCKI27XKESGjslcJLX4B8xHJqsI6SvQMW7fj5/h0oMQ2hg==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4
@@ -134,6 +164,18 @@ packages:
 
   '@ai-sdk/provider-utils@3.0.1':
     resolution: {integrity: sha512-/iP1sKc6UdJgGH98OCly7sWJKv+J9G47PnTjIj40IJMUQKwDrUMyf7zOOfRtPwSuNifYhSoJQ4s1WltI65gJ/g==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
+  '@ai-sdk/provider-utils@3.0.2':
+    resolution: {integrity: sha512-0a5a6VafkV6+0irdpqnub8WE6qzG2VMsDBpXb9NQIz8c4TG8fI+GSTFIL9sqrLEwXrHdiRj7fwJsrir4jClL0w==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
+  '@ai-sdk/provider-utils@3.0.3':
+    resolution: {integrity: sha512-kAxIw1nYmFW1g5TvE54ZB3eNtgZna0RnLjPUp1ltz1+t9xkXJIuDT4atrwfau9IbS0BOef38wqrI8CjFfQrxhw==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4
@@ -151,6 +193,12 @@ packages:
     peerDependenciesMeta:
       zod:
         optional: true
+
+  '@ai-sdk/xai@2.0.6':
+    resolution: {integrity: sha512-yf/idKQOuJpFnQ3Pa7E2DifjT7Y0XFeKInoBeM/dUKOPb4N1bbw0GAo0uhisAR2rsnzi9J06a5owDSaifijIQw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
 
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
@@ -2514,6 +2562,12 @@ packages:
     resolution: {integrity: sha512-gXah6aZrcUxjWg2zR2MwouP2eHlCBzdV4pygudehaKXSGW4v2AsRQUK+lwwXhii6KFZcunEnmSUoYp5CXibxtA==}
     engines: {node: '>= 0.4'}
 
+  openai-zod-to-json-schema@1.1.2:
+    resolution: {integrity: sha512-c23mG4XutId7WAQmmB/TRMF7sY1Y7Z78bEqJUpgAzBXGxlGAWU56a0eqoGVqPCqjOpSuHFC2uT2WMHn6/molsg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.23.8
+
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
     engines: {node: '>= 0.8.0'}
@@ -3151,10 +3205,28 @@ snapshots:
       '@ai-sdk/provider-utils': 3.0.1(zod@4.0.16)
       zod: 4.0.16
 
+  '@ai-sdk/gateway@1.0.6(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.3(zod@4.0.16)
+      zod: 4.0.16
+
+  '@ai-sdk/mistral@2.0.4(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.3(zod@4.0.16)
+      zod: 4.0.16
+
   '@ai-sdk/openai-compatible@1.0.3(zod@4.0.16)':
     dependencies:
       '@ai-sdk/provider': 2.0.0
       '@ai-sdk/provider-utils': 3.0.1(zod@4.0.16)
+      zod: 4.0.16
+
+  '@ai-sdk/openai-compatible@1.0.6(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.2(zod@4.0.16)
       zod: 4.0.16
 
   '@ai-sdk/openai@2.0.7(zod@4.0.16)':
@@ -3164,6 +3236,22 @@ snapshots:
       zod: 4.0.16
 
   '@ai-sdk/provider-utils@3.0.1(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@standard-schema/spec': 1.0.0
+      eventsource-parser: 3.0.3
+      zod: 4.0.16
+      zod-to-json-schema: 3.24.6(zod@4.0.16)
+
+  '@ai-sdk/provider-utils@3.0.2(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@standard-schema/spec': 1.0.0
+      eventsource-parser: 3.0.3
+      zod: 4.0.16
+      zod-to-json-schema: 3.24.6(zod@4.0.16)
+
+  '@ai-sdk/provider-utils@3.0.3(zod@4.0.16)':
     dependencies:
       '@ai-sdk/provider': 2.0.0
       '@standard-schema/spec': 1.0.0
@@ -3183,6 +3271,13 @@ snapshots:
       swr: 2.3.4(react@19.1.0)
       throttleit: 2.1.0
     optionalDependencies:
+      zod: 4.0.16
+
+  '@ai-sdk/xai@2.0.6(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/openai-compatible': 1.0.6(zod@4.0.16)
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.2(zod@4.0.16)
       zod: 4.0.16
 
   '@alloc/quick-lru@5.2.0': {}
@@ -6074,6 +6169,10 @@ snapshots:
       call-bound: 1.0.4
       define-properties: 1.2.1
       es-object-atoms: 1.1.1
+
+  openai-zod-to-json-schema@1.1.2(zod@4.0.16):
+    dependencies:
+      zod: 4.0.16
 
   optionator@0.9.4:
     dependencies:

@@ -236,3 +236,19 @@ export async function getKnowledgePointsBySessionAction(sessionId: string) {
     };
   }
 }
+
+// 为task scheduler使用的简化版本 - 直接返回知识点数组
+export async function getSessionKnowledgePointAction(sessionId: string) {
+  const result = await getKnowledgePointsBySessionAction(sessionId);
+  if (result.success && result.data) {
+    // 转换为简化的KnowledgePoint格式
+    return result.data.map(kp => ({
+      kid: kp.kid,
+      name: kp.name,
+      description: kp.description,
+      difficulty: kp.difficulty,
+      weight: kp.weight
+    }));
+  }
+  return [];
+}
