@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@ai-sdk/cerebras": "^1.0.7",
     "@ai-sdk/deepseek": "^1.0.3",
     "@ai-sdk/gateway": "^1.0.6",
     "@ai-sdk/mistral": "^2.0.4",

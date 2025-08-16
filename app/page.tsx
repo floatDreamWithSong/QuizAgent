@@ -86,7 +86,7 @@ export default function Chat() {
     const container = chatContainerRef.current;
     const isAtBottom =
       container.scrollTop + container.clientHeight >=
-      container.scrollHeight - 60;
+      container.scrollHeight - 1000;
     setUserScrolledUp(!isAtBottom);
   };
 

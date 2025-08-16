@@ -12,6 +12,8 @@ declare namespace NodeJS {
 
         MARKITDOWN_ENDPOINT: string
         MINERU_ENDPOINT: string
+
+        SPEED_TEST: string
     }
 }
 declare module 'cytoscape-cose-bilkent';

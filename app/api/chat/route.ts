@@ -71,7 +71,7 @@ export async function POST(req: Request) {
         switchToExamDesigner,
         createKnowledgeEntity,
       },
-      toolChoice: 'required',
+      toolChoice: process.env.SPEED_TEST ? 'auto' : 'required',
       maxRetries: 3,
       stopWhen: stepCountIs(20),
     });
@@ -88,7 +88,7 @@ export async function POST(req: Request) {
         designQuestionTypeForExam,
         relateKnowledgePointForQuestion
       },
-      toolChoice: 'required',
+      toolChoice: process.env.SPEED_TEST ? 'auto' : 'required',
       maxRetries: 3,
       stopWhen: stepCountIs(20),
     });
@@ -236,58 +236,58 @@ ${buildSchemaPrompt(taskListSchema)}
                   form: '简答题',
                   count: totalReadyQuestions
                 })
-                             } else {
-                 // 根据就绪题目的实际类型需求来统计，保持题目原有的类型定义
-                 // 关键：每道题目都应该保持其设计时的类型，而不是重新分配
-                 // 我们需要根据每道题目的question_order来确定其类型
-                 
-                 // 首先，我们需要构建一个题目顺序到题目类型的映射
-                 // 假设题目类型是按顺序分配的：前2道是选择题，后2道是简答题
-                 const questionOrderToTypeMap = new Map<number, { type: string, form: string }>()
-                 
-                 let currentQuestionOrder = 1
-                 for (const questionType of questionTypes) {
-                   for (let i = 0; i < questionType.count; i++) {
-                     questionOrderToTypeMap.set(currentQuestionOrder, {
-                       type: questionType.question_type,
-                       form: questionType.question_form || '简答题'
-                     })
-                     currentQuestionOrder++
-                   }
-                 }
-                 
-                 // 现在根据每道就绪题目的question_order来确定其类型
-                 for (const question of readyQuestions) {
-                   const questionType = questionOrderToTypeMap.get(question.question_order)
-                   
-                   if (questionType) {
-                     const key = `${questionType.type}-${questionType.form}`
-                     const existing = questionTypeStats.get(key)
-                     if (existing) {
-                       existing.count++
-                     } else {
-                       questionTypeStats.set(key, {
-                         type: questionType.type,
-                         form: questionType.form,
-                         count: 1
-                       })
-                     }
-                   } else {
-                     // 如果找不到对应的题目类型定义，使用默认值
-                     const key = 'default'
-                     const existing = questionTypeStats.get(key)
-                     if (existing) {
-                       existing.count++
-                     } else {
-                       questionTypeStats.set(key, {
-                         type: '文本知识型',
-                         form: '简答题',
-                         count: 1
-                       })
-                     }
-                   }
-                 }
-               }
+              } else {
+                // 根据就绪题目的实际类型需求来统计，保持题目原有的类型定义
+                // 关键：每道题目都应该保持其设计时的类型，而不是重新分配
+                // 我们需要根据每道题目的question_order来确定其类型
+
+                // 首先，我们需要构建一个题目顺序到题目类型的映射
+                // 假设题目类型是按顺序分配的：前2道是选择题，后2道是简答题
+                const questionOrderToTypeMap = new Map<number, { type: string, form: string }>()
+
+                let currentQuestionOrder = 1
+                for (const questionType of questionTypes) {
+                  for (let i = 0; i < questionType.count; i++) {
+                    questionOrderToTypeMap.set(currentQuestionOrder, {
+                      type: questionType.question_type,
+                      form: questionType.question_form || '简答题'
+                    })
+                    currentQuestionOrder++
+                  }
+                }
+
+                // 现在根据每道就绪题目的question_order来确定其类型
+                for (const question of readyQuestions) {
+                  const questionType = questionOrderToTypeMap.get(question.question_order)
+
+                  if (questionType) {
+                    const key = `${questionType.type}-${questionType.form}`
+                    const existing = questionTypeStats.get(key)
+                    if (existing) {
+                      existing.count++
+                    } else {
+                      questionTypeStats.set(key, {
+                        type: questionType.type,
+                        form: questionType.form,
+                        count: 1
+                      })
+                    }
+                  } else {
+                    // 如果找不到对应的题目类型定义，使用默认值
+                    const key = 'default'
+                    const existing = questionTypeStats.get(key)
+                    if (existing) {
+                      existing.count++
+                    } else {
+                      questionTypeStats.set(key, {
+                        type: '文本知识型',
+                        form: '简答题',
+                        count: 1
+                      })
+                    }
+                  }
+                }
+              }
 
               // 构建question-builder的输入参数
               const systemPromptData = {

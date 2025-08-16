@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@ai-sdk/cerebras':
+        specifier: ^1.0.7
+        version: 1.0.7(zod@4.0.16)
       '@ai-sdk/deepseek':
         specifier: ^1.0.3
         version: 1.0.3(zod@4.0.16)
@@ -120,6 +123,12 @@ importers:
 
 packages:
 
+  '@ai-sdk/cerebras@1.0.7':
+    resolution: {integrity: sha512-lanJ9976mJEFQ+gTOaZd02gUeRr5gT9ryjTg5Acq4d5HDKaS8/0uCpY26PbBkx/97LpDyalHuVOiJZF7l7vk5Q==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
   '@ai-sdk/deepseek@1.0.3':
     resolution: {integrity: sha512-P36A3xcEO23W4ZCzHmAXnZv4q8QRiZgsRr1DDB880952VTtOZlfCX25LdK3uSUl8N/VwH+y7UlnqQoUs/CMJHQ==}
     engines: {node: '>=18'}
@@ -152,6 +161,12 @@ packages:
 
   '@ai-sdk/openai-compatible@1.0.6':
     resolution: {integrity: sha512-QeujvwQOMMqx1FF8sOh9nc8Mt5fwB45Gyy60iTq9vCKI27XKESGjslcJLX4B8xHJqsI6SvQMW7fj5/h0oMQ2hg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4
+
+  '@ai-sdk/openai-compatible@1.0.7':
+    resolution: {integrity: sha512-mH+0yoJCvPQZBwwyw8ALil0cA40dQAPc+YhaANFxpjDJKqtATpHXPxq7u2SiMNkbqV26jO92etHPM+EP2+p2VA==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4
@@ -3192,6 +3207,13 @@ packages:
 
 snapshots:
 
+  '@ai-sdk/cerebras@1.0.7(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/openai-compatible': 1.0.7(zod@4.0.16)
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.3(zod@4.0.16)
+      zod: 4.0.16
+
   '@ai-sdk/deepseek@1.0.3(zod@4.0.16)':
     dependencies:
       '@ai-sdk/openai-compatible': 1.0.3(zod@4.0.16)
@@ -3227,6 +3249,12 @@ snapshots:
     dependencies:
       '@ai-sdk/provider': 2.0.0
       '@ai-sdk/provider-utils': 3.0.2(zod@4.0.16)
+      zod: 4.0.16
+
+  '@ai-sdk/openai-compatible@1.0.7(zod@4.0.16)':
+    dependencies:
+      '@ai-sdk/provider': 2.0.0
+      '@ai-sdk/provider-utils': 3.0.3(zod@4.0.16)
       zod: 4.0.16
 
   '@ai-sdk/openai@2.0.7(zod@4.0.16)':

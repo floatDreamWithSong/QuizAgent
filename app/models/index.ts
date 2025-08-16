@@ -1,8 +1,8 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { createProviderRegistry, customProvider, defaultSettingsMiddleware, wrapLanguageModel } from 'ai';
-import { AvaliableExecutorModel, AvaliablePlannerModel, AvaliableVisualModel } from '../types';
+import { AvaliableVisualModel } from '../types';
 import { createDeepSeek } from '@ai-sdk/deepseek';
-import { createGateway } from '@ai-sdk/gateway';
+import { cerebras } from '@ai-sdk/cerebras';
 
 export const llmRegistry = createProviderRegistry({
   image: customProvider({
@@ -24,7 +24,10 @@ export const llmRegistry = createProviderRegistry({
   planner: customProvider({
     languageModels: {
       'knowledge-analyzer': wrapLanguageModel({
-        model: createDeepSeek({
+        model:
+          process.env.SPEED_TEST 
+          ? cerebras('gpt-oss-120b')
+          : createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
         }).chat('deepseek-chat'),
@@ -39,7 +42,10 @@ export const llmRegistry = createProviderRegistry({
         }),
       }),
       'question-designer': wrapLanguageModel({
-        model: createDeepSeek({
+        model:
+          process.env.SPEED_TEST 
+          ? cerebras('gpt-oss-120b')
+          : createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
         }).chat('deepseek-chat'),
@@ -55,7 +61,10 @@ export const llmRegistry = createProviderRegistry({
   executor: customProvider({
     languageModels: {
       'task-scheduler': wrapLanguageModel({
-        model: createDeepSeek({
+        model:
+          process.env.SPEED_TEST 
+          ? cerebras('qwen-3-235b-a22b-instruct-2507')
+          : createDeepSeek({
           apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
           baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,
         }).languageModel('deepseek-chat'),
@@ -67,7 +76,10 @@ export const llmRegistry = createProviderRegistry({
         }),
       }),
       'question-builder': wrapLanguageModel({
-        model: createDeepSeek({
+        model:
+          process.env.SPEED_TEST 
+          ? cerebras('qwen-3-235b-a22b-instruct-2507')
+          : createDeepSeek({
           apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
           baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,
         }).languageModel('deepseek-chat'),
