@@ -9,6 +9,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 export interface ProcessedFileRow {
   id: number
   created_at: string
+  file_hash_id: string
   filename: string
   markdown: string
   images: Array<{
@@ -17,6 +18,10 @@ export interface ProcessedFileRow {
   }>
   session_id: string
   expires_at: string
+  file_size: number
+  mime_type: string
+  processor: string
+  vectorized: boolean
 }
 
 // 知识点数据库表类型

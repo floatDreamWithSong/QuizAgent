@@ -1,7 +1,7 @@
 import { FileProcessor, FileProcessors } from "@/app/types"
 import pLimit from 'p-limit'
-import { logger } from '@/app/utils/logger'
-import { llmRegistry } from "@/app/models"
+import { logger } from '@/utils/logger'
+import { llmRegistry } from "@/models"
 import { ProcessedFile } from "@/app/types"
 import { ImageReaderSystemPrompt } from "@/app/prompts/image"
 

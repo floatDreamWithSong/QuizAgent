@@ -1,5 +1,5 @@
 import { streamText, UIMessage, convertToModelMessages, stepCountIs, createUIMessageStream, streamObject, createUIMessageStreamResponse, UIMessageStreamWriter } from 'ai';
-import { llmRegistry } from '@/app/models';
+import { llmRegistry } from '@/models';
 import { getFileSession } from "@/app/api/session/file";
 import { NextResponse } from "next/server";
 import { KnowledgePlannerSystemPrompt } from '@/app/prompts/planner';

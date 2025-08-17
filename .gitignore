@@ -45,3 +45,6 @@ docs
 app/test
 app/api/chat/test
 .cursor
+CLAUDE.md
+.claude
+.bmad-core

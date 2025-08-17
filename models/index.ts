@@ -1,6 +1,5 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { createProviderRegistry, customProvider, defaultSettingsMiddleware, wrapLanguageModel } from 'ai';
-import { AvaliableVisualModel } from '../types';
 import { createDeepSeek } from '@ai-sdk/deepseek';
 import { cerebras } from '@ai-sdk/cerebras';
 
@@ -11,7 +10,7 @@ export const llmRegistry = createProviderRegistry({
         model: createOpenAI({
           apiKey: process.env.IMAGE_LLM_PROVIDER_APIKEY,
           baseURL: process.env.IMAGE_LLM_PROVIDER_BASEURL,
-        }).chat('Qwen/Qwen2.5-VL-72B-Instruct' satisfies AvaliableVisualModel),
+        }).chat('Qwen/Qwen2.5-VL-72B-Instruct'),
         middleware: defaultSettingsMiddleware({
           settings: {
             providerOptions: {
@@ -103,7 +102,7 @@ export const llmRegistry = createProviderRegistry({
           settings: {
             providerOptions: {
               deepseek: {
-                // reasoningEffort: 'high',
+                reasoningEffort: 'low',
               },
             },
           },
