@@ -14,14 +14,14 @@ export default function GeneratedQuestionRender({
   return (
     <div className="space-y-2">
       {message.parts
-        .sort((a, b) => {
-          if (a.type === "data-question" && b.type === "data-question") {
-            return (
-              (a.data as QuestionUnion).order - (b.data as QuestionUnion).order
-            );
-          }
-          return 0;
-        })
+        // .sort((a, b) => {
+        //   if (a.type === "data-question" && b.type === "data-question") {
+        //     return (
+        //       (a.data as QuestionUnion).order - (b.data as QuestionUnion).order
+        //     );
+        //   }
+        //   return 0;
+        // })
         .map((part) => {
           if (part.type === "data-question") {
             // 处理question类型的part

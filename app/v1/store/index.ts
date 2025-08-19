@@ -22,7 +22,6 @@ export const getChatHistory = async () => {
 // 设置会话数据
 const setChatSessionData = async (sessionId: string, data: ChatSessionData) => {
   try {
-    console.log('设置会话数据', sessionId, data);
     await chatLocalForage.setItem(sessionId, data);
   } catch (error) {
     console.error('Error setting chat session data:', error);

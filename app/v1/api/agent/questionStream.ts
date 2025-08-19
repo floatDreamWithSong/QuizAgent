@@ -16,7 +16,8 @@ const QuestionBuilderSchemaList = z.object({
 export const createQuestionStream = async ({
   knowledgePoints,
   refinedExamDesign,
-}: Required<Pick<PostAgentRequestBody, 'knowledgePoints' | 'refinedExamDesign'>>) => {
+  messages
+}: Required<Pick<PostAgentRequestBody, 'knowledgePoints' | 'refinedExamDesign' | 'messages'>>) => {
   const taskSchedulesStream = await queueUpPromise(() => streamObject({
     model: llmRegistry.languageModel('executor:task-scheduler'),
     system: TaskSchedulerSystemPrompt + buildSchemaPrompt(taskScheduleSchema),
@@ -33,12 +34,32 @@ export const createQuestionStream = async ({
     },
   }))
   return createUIMessageStream({
+    originalMessages: messages,
     execute: async ({ writer }) => {
       writer.write({
-        type: 'start'
+        type: 'start',
       })
       writer.write({
         type: 'start-step',
+      })
+      writer.write({
+        type: 'text-start',
+        id: 'txt-0',
+      })
+      writer.write({
+        type: 'text-delta',
+        id: 'txt-0',
+        delta: '正在'
+      })
+      writer.write({
+        type: 'text-delta',
+        id: 'txt-0',
+        delta: '生成'
+      })
+      writer.write({
+        type: 'text-delta',
+        id: 'txt-0',
+        delta: '题目...\n'
       })
       try {
         // 初始化状态
@@ -152,9 +173,11 @@ export const createQuestionStream = async ({
               onError(err) {
                 console.log(err.error)
               },
+              
             }))
 
             const subTaskStream = createUIMessageStream({
+              originalMessages: messages,
               execute: async ({ writer: question_writer }) => {
                 let startTaskIndex = 0;
                 for await (const { questions } of questionStream.partialObjectStream) {
@@ -208,6 +231,15 @@ export const createQuestionStream = async ({
         if (state.unassignedQuestions.length === 0) {
           console.log('所有题目已分配完成')
           await completePromise
+          writer.write({
+            type: 'text-delta',
+            id: 'txt-0',
+            delta: '题目生成完成\n'
+          })
+          writer.write({
+            type: 'text-end',
+            id: 'txt-0',
+          })
           writer.write({
             type: 'finish-step',
           })

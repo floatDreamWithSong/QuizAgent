@@ -9,7 +9,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useEffectOnce } from "../../utils/once";
 export default function HumanConfirm({
   isOpen,
   onConfirm,
@@ -32,18 +33,19 @@ export default function HumanConfirm({
   const handleReject = useCallback(() => {
     onReject(reason);
   }, [onReject, reason]);
-  useEffect(() => {
-    if(yoloMode && isOpen){
+  useEffectOnce(() => {
+    if (yoloMode && isOpen) {
+      console.log("before useEffect", yoloMode, isOpen);
       onConfirm();
     }
-  }, [yoloMode, isOpen, onConfirm]);
+  }, yoloMode && isOpen);
   return (
     <AlertDialog open={!yoloMode && isOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
-          
+
           <Input
             value={reason}
             onChange={(e) => setReason(e.target.value)}

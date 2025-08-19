@@ -178,10 +178,11 @@ export default function ChatPage() {
    * 新建会话
    */
   const handleNewSession = useCallback(() => {
+    setAgentName("knowledge-analyst");
     setSessionId("");
     setMessages([]);
     setFileList([]);
-  }, [setFileList, setMessages]);
+  }, [setAgentName, setFileList, setMessages]);
   /**
    * 历史会话切换
    */
@@ -216,6 +217,7 @@ export default function ChatPage() {
       agentName: newAgentName,
       bodyOptions = {},
     }) => {
+      console.log('handleToolResult', toolCallId, tool, output, newAgentName, bodyOptions);
       await addToolResult({
         toolCallId,
         tool,
@@ -265,7 +267,7 @@ export default function ChatPage() {
                 )
                 .map((message, messageIndex) => (
                   <Message
-                    key={message.id}
+                    key={`${message.id}-${messageIndex}`}
                     className={`w-full [&>div]:max-w-[100%] ${message.id}`}
                     from={message.role}
                   >

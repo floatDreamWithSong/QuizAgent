@@ -1,5 +1,5 @@
 import { llmRegistry } from "@/app/v1/models";
-import { convertToModelMessages, createUIMessageStreamResponse, stepCountIs, streamText } from "ai";
+import { convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, stepCountIs, streamText } from "ai";
 import { PostAgentRequestBody } from "@/app/v1/types/api";
 import { ProcessedFileRow, supabase } from "@/app/lib/supabase";
 import { KnowledgePlannerSystemPrompt } from "@/app/v1/prompts/planner";
@@ -34,6 +34,7 @@ export async function POST(req: Request) {
         console.warn('no files found')
       }
     }
+
     const result = streamText({
       model: llmRegistry.languageModel('planner:knowledge-analyzer'),
       messages: modelMessages,
@@ -46,7 +47,15 @@ export async function POST(req: Request) {
       maxRetries: 3,
       stopWhen: stepCountIs(20),
     });
-    return result.toUIMessageStreamResponse();
+    return result.toUIMessageStreamResponse()
+    // const startStream = createUIMessageStream({
+    //   execute: async ({ writer }) => {
+    //     writer.merge(result.toUIMessageStream({
+    //       originalMessages: uiMessages,
+    //     }))
+    //   },
+    // })
+    // return createUIMessageStreamResponse({ stream: startStream });
   } else if (agentName === 'exam-designer') {
     const result = streamText({
       model: llmRegistry.languageModel('planner:question-designer'),
@@ -62,7 +71,15 @@ export async function POST(req: Request) {
       maxRetries: 3,
       stopWhen: stepCountIs(20),
     });
-    return result.toUIMessageStreamResponse();
+    return result.toUIMessageStreamResponse()
+    // const startStream = createUIMessageStream({
+    //   execute: async ({ writer }) => {
+    //     writer.merge(result.toUIMessageStream({
+    //       originalMessages: uiMessages,
+    //     }))
+    //   },
+    // })
+    // return createUIMessageStreamResponse({ stream: startStream });
   } else if (agentName === 'task-scheduler') {
     if (!knowledgePoints || !refinedExamDesign || refinedExamDesign.length === 0 || knowledgePoints.length === 0) {
       return Response.json({
@@ -71,7 +88,13 @@ export async function POST(req: Request) {
       }, { status: 400 })
     }
 
-    return createUIMessageStreamResponse({ stream: await createQuestionStream({ knowledgePoints, refinedExamDesign }) })
+    const startStream = createUIMessageStream({
+      originalMessages: uiMessages,
+      execute: async ({ writer }) => {
+        writer.merge(await createQuestionStream({ knowledgePoints, refinedExamDesign, messages: uiMessages }))
+      },
+    })
+    return createUIMessageStreamResponse({ stream: startStream })
   }
   return Response.json({
     success: false,
