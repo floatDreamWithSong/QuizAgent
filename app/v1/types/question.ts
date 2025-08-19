@@ -13,35 +13,16 @@ export type QuestionForm = (typeof questionForms)[number];
 
 export const QuestionFormSchema = z.enum(questionForms);
 
-export const QuestionSchema = z.object({
-  form: QuestionFormSchema,
-});
-
 /**
- * 完整的题目信息
- * F: 题目类型
+ * 完整的题目信息，在data中流式返回
  */
-export interface Question<F extends QuestionForm> {
-  relateKnowledgePoints: KnowledgePoint[]; // 涉及知识点
-  form: F;
-  description: string; // 题干
-  options: F extends "single-choice" | "multiple-choice"
-  ? {
-    label: string;
-    content: string;
-  }[]
-  : never;
-  answer: F extends "multiple-choice" | "fill-in-the-blank"
-  ? string[]
-  : F extends "judgment"
-  ? boolean
-  : string;
-  analysis: string; // 解析
-  score?: number; // 题目分数
+export type Question = QuestionUnion & {
+  relatedKnowledgePoints: KnowledgePoint[], // 题目涉及的知识点
 }
 
 // 根据考试设计，生成具体的题目
 const BaseQuestionSchema = z.object({
+  order: z.number().describe('题目序号'),
   description: z.string().describe('题干'),
   analysis: z.string().describe('解析'),
 })
@@ -71,3 +52,12 @@ export const shortAnswerQuestionSchema = BaseQuestionSchema.extend({
   form: z.literal('short-answer'),
   answer: z.string().describe('答案'),
 })
+
+export const QuestionSchema = z.union([
+  singleChoiceQuestionSchema,
+  multipleChoiceQuestionSchema,
+  judgmentQuestionSchema,
+  fillInTheBlankQuestionSchema,
+  shortAnswerQuestionSchema,
+])
+export type QuestionUnion = z.infer<typeof QuestionSchema>

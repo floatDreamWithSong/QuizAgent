@@ -2,20 +2,20 @@ import { streamText, UIMessage, convertToModelMessages, stepCountIs, createUIMes
 import { llmRegistry } from '@/models';
 import { getFileSession } from "@/app/api/session/file";
 import { NextResponse } from "next/server";
-import { KnowledgePlannerSystemPrompt } from '@/app/prompts/planner';
-import { switchToExamDesigner, switchToTaskScheduler } from '@/app/tools/switchAgent';
+import { KnowledgePlannerSystemPrompt } from '@/prompts/planner';
+import { startExamDesign, startQuestionGeneration } from '@/app/tools/switchAgent';
 import { AvaliableAgent, WorkflowStage } from '@/app/types';
 import { createKnowledgeEntity, extendKnowledgeEntity } from '@/app/tools/knowledge';
-import { ExamDesignerSystemPrompt } from '@/app/prompts/exam-designer';
-import { questionBuilderSystemPrompt, questionBuilderUserPrompt } from '@/app/prompts/question-builder';
+import { ExamDesignerSystemPrompt } from '@/prompts/exam-designer';
+import { questionBuilderSystemPrompt, questionBuilderUserPrompt } from '@/prompts/question-builder';
 import { designQuestionTypeForExam, relateKnowledgePointForQuestion } from '@/app/tools/exam-design';
-import { TaskSchedulerSystemPrompt } from '@/app/prompts/task-scheduler';
+import { TaskSchedulerSystemPrompt } from '@/prompts/task-scheduler';
 import z from 'zod';
 import { getSessionQuestionesAction } from '@/app/actions/exam-design';
 import { getSessionKnowledgePointAction } from '@/app/actions/knowledge';
 import { QuestionBuilderSchema, QuestionBuilderSchemaList } from '@/app/tools/build-question';
 import { queueUpPromise } from './task-queue';
-import { buildSchemaPrompt } from '@/app/prompts/schema';
+import { buildSchemaPrompt } from '@/prompts/schema';
 
 // 定义题目类型接口
 interface QuestionTypeData {
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       messages: modelMessages,
       system: KnowledgePlannerSystemPrompt,
       tools: {
-        switchToExamDesigner,
+        startExamDesign,
         createKnowledgeEntity,
       },
       toolChoice: process.env.SPEED_TEST ? 'auto' : 'required',
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
       messages: modelMessages,
       system: ExamDesignerSystemPrompt,
       tools: {
-        switchToTaskScheduler,
+        startQuestionGeneration,
         extendKnowledgeEntity,
         designQuestionTypeForExam,
         relateKnowledgePointForQuestion

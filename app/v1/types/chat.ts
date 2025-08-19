@@ -1,12 +1,17 @@
-import { UIMessage } from "ai";
-import { HistoryItem } from ".";
+import { HistoryItem, KnowledgePoint, Question } from ".";
 import { UIFile } from "../components/FileList";
+import { UIMessageV1 } from "./api";
+import { RefinedExamDesignItem, RoughExamDesignItem } from "./exam-design";
 
 export interface ChatHistoryItem extends HistoryItem {
   title: string;
 }
 // 会话数据
 export interface ChatSessionData {
-  messages: UIMessage[];
+  messages: UIMessageV1[];
   files?: UIFile[]
+  knowledgePoints?: KnowledgePoint[]
+  roughDesignExam?: RoughExamDesignItem[]
+  refinedExamDesign?: RefinedExamDesignItem[]
+  questions?: Question[]
 }

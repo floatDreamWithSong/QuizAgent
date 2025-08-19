@@ -1,9 +1,9 @@
 import { tool } from "ai";
 import { z } from "zod";
 
-export const switchToExamDesigner = tool({
-  name: 'switchToExamDesigner',
-  description: 'switch from knowledge-analyst to exam-designer, before switch, you should create the knowledge entity first, and then call this tool',
+export const startExamDesign = tool({
+  name: 'startExamDesign',
+  description: '切换到考卷设计阶段，当确认好知识实体后，你将调用这个工具，开始设计考卷',
   inputSchema: z.object({
   }),
   outputSchema: z.object({
@@ -11,9 +11,9 @@ export const switchToExamDesigner = tool({
   }),
 }) 
 
-export const switchToTaskScheduler = tool({
-  name: 'switchToTaskScheduler',
-  description: 'switch from exam-designer to task-scheduler, before switch, you should already designed a complete exam question plan, and then call this tool',
+export const startQuestionGeneration = tool({
+  name: 'startQuestionGeneration',
+  description: '切换到试题生成阶段，当确认好设计的大纲后，你将调用这个工具，开始生成试题',
   inputSchema: z.object({
   }),
   outputSchema: z.object({
@@ -22,6 +22,6 @@ export const switchToTaskScheduler = tool({
 }) 
 
 export const SwitchAgentToolSet = {
-  switchToExamDesigner,
-  switchToTaskScheduler,
+  startExamDesign,
+  startQuestionGeneration,
 }

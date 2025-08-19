@@ -1,11 +1,81 @@
 import { llmRegistry } from "@/models";
-import { convertToModelMessages, streamText, UIMessage } from "ai";
+import { convertToModelMessages, createUIMessageStreamResponse, stepCountIs, streamText } from "ai";
+import { PostAgentRequestBody } from "@/app/v1/types/api";
+import { ProcessedFileRow, supabase } from "@/app/lib/supabase";
+import { KnowledgePlannerSystemPrompt } from "@/app/v1/prompts/planner";
+import { startExamDesign, startQuestionGeneration } from "@/app/v1/tools/switchAgent";
+import { createKnowledgeEntity, extendKnowledgeEntity } from "@/app/v1/tools/knowledge";
+import { ExamDesignerSystemPrompt } from "@/app/v1/prompts/exam-designer";
+import { roughDesignExam, refinedDesignExam } from "@/app/v1/tools/exam-design";
+import { createQuestionStream } from "./questionStream";
+
 export async function POST(req: Request) {
-  const { messages: uiMessages }: { messages: UIMessage[] } = await req.json();
+  const { messages: uiMessages, agentName, fileHashIds, knowledgePoints, refinedExamDesign }: PostAgentRequestBody = await req.json();
   const modelMessages = convertToModelMessages(uiMessages)
-  const result = streamText({
-    model: llmRegistry.languageModel('test:test'),
-    messages: modelMessages,
-  });
-  return result.toUIMessageStreamResponse();
+  if (agentName === 'knowledge-analyst') {
+    if (fileHashIds) {
+      const { data: files, error } = await supabase
+        .from('processed_files')
+        .select('*')
+        .in('file_hash_id', fileHashIds)
+      if (error) {
+        return Response.json({
+          success: false,
+          msg: 'get files error',
+        })
+      }
+      files.forEach((file: ProcessedFileRow) => {
+        modelMessages.push({
+          role: 'user',
+          content: `## 文件名: ${file.filename}\n\n## 文件内容: ${file.markdown}`
+        })
+      })
+      if(files.length === 0) {
+        console.warn('no files found')
+      }
+    }
+    const result = streamText({
+      model: llmRegistry.languageModel('planner:knowledge-analyzer'),
+      messages: modelMessages,
+      system: KnowledgePlannerSystemPrompt,
+      tools: {
+        startExamDesign,
+        createKnowledgeEntity,
+      },
+      toolChoice: 'auto',
+      maxRetries: 3,
+      stopWhen: stepCountIs(20),
+    });
+    return result.toUIMessageStreamResponse();
+  } else if (agentName === 'exam-designer') {
+    const result = streamText({
+      model: llmRegistry.languageModel('planner:question-designer'),
+      messages: modelMessages,
+      system: ExamDesignerSystemPrompt,
+      tools: {
+        startQuestionGeneration,
+        extendKnowledgeEntity,
+        roughDesignExam,
+        refinedDesignExam
+      },
+      toolChoice: 'auto',
+      maxRetries: 3,
+      stopWhen: stepCountIs(20),
+    });
+    return result.toUIMessageStreamResponse();
+  } else if (agentName === 'task-scheduler') {
+    if (!knowledgePoints || !refinedExamDesign || refinedExamDesign.length === 0 || knowledgePoints.length === 0) {
+      return Response.json({
+        success: false,
+        msg: 'knowledgePoints and refinedExamDesign are required',
+      }, { status: 400 })
+    }
+
+    return createUIMessageStreamResponse({ stream: await createQuestionStream({ knowledgePoints, refinedExamDesign }) })
+  }
+  return Response.json({
+    success: false,
+    msg: 'agent not found',
+  }, { status: 400 })
 }
+

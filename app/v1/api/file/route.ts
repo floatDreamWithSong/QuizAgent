@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/app/lib/supabase';
 import { preProcess } from './document-process';
-import { UploadFileRequestBody } from '../../types/api';
 import { ResponseBody } from '../../types/api';
 
 export async function POST(request: NextRequest) {

@@ -3,7 +3,7 @@ import pLimit from 'p-limit'
 import { logger } from '@/utils/logger'
 import { llmRegistry } from "@/models"
 import { ProcessedFile } from "@/app/types"
-import { ImageReaderSystemPrompt } from "@/app/prompts/image"
+import { ImageReaderSystemPrompt } from "@/app/v1/prompts/image"
 
 // 图片并发处理数量
 const MAX_IMAGE_CONCURRENT = 5
@@ -25,7 +25,6 @@ export const preProcess = async ({
     // 如果有图片，则需要解释图片，并替换图片链接为图片描述
     if (processResults.some(result => result.images.length > 0)) {
         const limit = pLimit(MAX_IMAGE_CONCURRENT)
-
         await Promise.all(processResults
             .filter(result => result.images.length > 0)
             .map(async result => {

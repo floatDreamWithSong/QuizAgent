@@ -235,7 +235,7 @@ export default function Chat() {
                           {part.text}
                         </div>
                       );
-                    case "tool-switchToExamDesigner" satisfies AvaliableToolType:
+                    case "tool-startExamDesign" satisfies AvaliableToolType:
                       if (part.state === "output-error") {
                         return (
                           <ErrorLine
@@ -254,7 +254,7 @@ export default function Chat() {
                             onConfirm={async () => {
                               await addToolResult({
                                 toolCallId: part.toolCallId,
-                                tool: "switchToExamDesigner",
+                                tool: "startExamDesign",
                                 output:
                                   "success" satisfies AvaliabelRadioResult,
                               });
@@ -270,7 +270,7 @@ export default function Chat() {
                             onReject={async (reason: string) => {
                               await addToolResult({
                                 toolCallId: part.toolCallId,
-                                tool: "switchToExamDesigner",
+                                tool: "startExamDesign",
                                 output: `user-declined: ${reason}`,
                               });
                               sendMessage(undefined, {
@@ -724,7 +724,7 @@ export default function Chat() {
                           />
                         </HumanConfirm>
                       );
-                    case "tool-switchToTaskScheduler" satisfies AvaliableToolType:
+                    case "tool-startQuestionGeneration" satisfies AvaliableToolType:
                       if (part.state === "output-error") {
                         return (
                           <ErrorLine
@@ -746,7 +746,7 @@ export default function Chat() {
                             onConfirm={async () => {
                               await addToolResult({
                                 toolCallId: part.toolCallId,
-                                tool: "switchToTaskScheduler",
+                                tool: "startQuestionGeneration",
                                 output: `success`,
                               });
                               setWorkflowStage(WorkflowStage.buildedQuestion);
@@ -761,7 +761,7 @@ export default function Chat() {
                             onReject={async (reason) => {
                               await addToolResult({
                                 toolCallId: part.toolCallId,
-                                tool: "switchToTaskScheduler",
+                                tool: "startQuestionGeneration",
                                 output: `decline: ${reason}`,
                               });
                               sendMessage(undefined, {

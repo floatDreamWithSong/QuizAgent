@@ -1,5 +1,8 @@
-import { UIMessage } from "ai";
-import { AvaliableAgent, AvaliableFileProcessor, AvaliableMIMEType, KnowledgePoint, Question, QuestionForm } from ".";
+import { InferUITools, UIMessage } from "ai";
+import { AvaliableAgent, AvaliableFileProcessor, AvaliableMIMEType, KnowledgePoint, QuestionSchema } from ".";
+import { RefinedExamDesignItem } from "./exam-design";
+import z from "zod";
+import { AvaliableTools } from "../tools";
 
 export interface ResponseBody<T> {
   success: boolean,
@@ -7,13 +10,13 @@ export interface ResponseBody<T> {
   msg?: string,
 }
 
-export interface PostAgentRequestBody<T extends 'plan' | 'build'> {
-  messages: UIMessage[],
+export interface PostAgentRequestBody{
+  messages: UIMessageV1[],
   sessionId: string,
   agentName: AvaliableAgent,
-  workingType: T, // 标识本次工作的大致任务类型，plan表示规划，build表示构建，用于严格约束请求参数的使用
-  knowledgePoints: T extends 'build' ? KnowledgePoint[] : never, // 知识点信息，用于taskScheduler提取知识点材料
-  questions: T extends 'build' ? Question<QuestionForm>[] : never // 题目信息，用于questionBuilder生成题目
+  fileHashIds?: string[],
+  knowledgePoints?: KnowledgePoint[], // 知识点信息，用于taskScheduler提取知识点材料
+  refinedExamDesign?: RefinedExamDesignItem[] // 题目信息，用于questionBuilder生成题目
 }
 
 // 用户上传文件，可以选择将处理后的结果保存在云端，以便后续使用
@@ -32,3 +35,12 @@ export interface UploadFileRequestBody extends UploadFile {
 export type UploadFileResponse = ResponseBody<{
   fileHashId: string,
 }>
+
+export const messageMetadataSchema = z.object({
+  totalCount: z.number().describe('总题目数').optional(),
+  completedCount: z.number().describe('已生成题目数').optional(),
+})
+
+export type UIMessageV1 = UIMessage<z.infer<typeof messageMetadataSchema>,{
+  "question": z.infer<typeof QuestionSchema>
+},InferUITools<typeof AvaliableTools>>

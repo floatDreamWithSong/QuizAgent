@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { UIFile } from "../components/FileList";
 import { avaliableMIMETypeSchema } from "../types";
-import { getChatSessionData, setChatSessionData } from "../store";
+import { getChatSessionData, mergeChatSessionData } from "../store";
 
 // 管理一个会话中使用的文件
 export const useFile = () => {
@@ -87,7 +87,7 @@ export const useFile = () => {
       // 更新会话中的文件hashId列表
       const sessionData = await getChatSessionData(sessionId);
       if (sessionData) {
-        setChatSessionData(sessionId, {
+        mergeChatSessionData(sessionId, {
           messages: sessionData.messages,
           files: [...(sessionData.files || []), {
             file,

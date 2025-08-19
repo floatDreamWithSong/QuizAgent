@@ -31,3 +31,16 @@ export const extendKnowledgePointSchema = z.object({
 }).describe('扩展知识点信息，能够为指定的知识点添加额外考察信息')
 
 export type ExtendKnowledgePoint = z.infer<typeof extendKnowledgePointSchema>
+
+export const taskScheduleItemSchema = z.object({
+  kid: z.string().describe('知识点id'),
+  relatedMaterials: z.string().describe('知识点相关材料')
+}).describe('任务分配信息，用于为每个知识点分配相关的知识点材料')
+
+export type TaskScheduleItem = z.infer<typeof taskScheduleItemSchema>
+
+export const taskScheduleSchema = z.object({
+  tasks: z.array(taskScheduleItemSchema).describe('任务分配信息，用于为每个知识点分配相关的知识点材料')
+})
+
+export type TaskSchedule = z.infer<typeof taskScheduleSchema>
