@@ -9,7 +9,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 export default function HumanConfirm({
   isOpen,
   onConfirm,
@@ -26,17 +26,17 @@ export default function HumanConfirm({
   yoloMode: boolean;
 }) {
   const [reason, setReason] = useState<string>("");
-  const handleConfirm = () => {
+  const handleConfirm = useCallback(() => {
     onConfirm();
-  };
-  const handleReject = () => {
+  }, [onConfirm]);
+  const handleReject = useCallback(() => {
     onReject(reason);
-  };
+  }, [onReject, reason]);
   useEffect(() => {
     if(yoloMode && isOpen){
       onConfirm();
     }
-  }, [yoloMode, isOpen]);
+  }, [yoloMode, isOpen, onConfirm]);
   return (
     <AlertDialog open={!yoloMode && isOpen}>
       <AlertDialogContent>

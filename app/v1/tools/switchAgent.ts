@@ -7,7 +7,7 @@ export const startExamDesign = tool({
   inputSchema: z.object({
   }),
   outputSchema: z.object({
-    result: z.string().describe('if success, return "success", otherwise return "failed" and the reason'),
+    result: z.string().describe('if user confirmed and tool call successfully executed, return "success", otherwise return "failed" and the reason'),
   }),
 }) 
 
@@ -17,7 +17,7 @@ export const startQuestionGeneration = tool({
   inputSchema: z.object({
   }),
   outputSchema: z.object({
-    result: z.string().describe('if success, return "success", otherwise return "failed" and the reason'),
+    result: z.string().describe('if user confirmed and tool call successfully executed, return "success", otherwise return "failed" and the reason'),
   }),
 }) 
 

@@ -39,7 +39,6 @@ import {
 } from "./store";
 import UploadFileButton from "./components/UploadFileButton";
 import FileList from "./components/FileList";
-import { useFile } from "./utils/file";
 import { PostAgentRequestBody, UIMessageV1 } from "./types/api";
 import HandleToolCallDialog, {
   ToolResultHandler,
@@ -49,10 +48,11 @@ import ToolCallInputRender from "./components/toolcall/ToolCallInputRender";
 import { Actions } from "@/components/ai-elements/actions";
 import { Action } from "@/components/ai-elements/actions";
 import { RefreshCcwIcon, CopyIcon } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { useFile } from "./utils";
 
 export default function ChatPage() {
   const [sessionId, setSessionId] = useState<string>(""); // 当前会话sessionId
-  const [sessionTitle, setSessionTitle] = useState<string>(""); // 当前会话标题
   const [historySessions, setHistorySessions] = useState<ChatHistoryItem[]>([]); // 会话历史sessionId
   const [userPrompt, setUserPrompt] = useState("");
   const { fileList, addFile, removeFile, setFileList } = useFile();
@@ -142,7 +142,6 @@ export default function ChatPage() {
 
         // 更新本地状态
         setSessionId(id);
-        setSessionTitle(`会话 ${new Date().toLocaleString()}`);
 
         const newHistoryItem: ChatHistoryItem = {
           sessionId: id,
@@ -180,7 +179,6 @@ export default function ChatPage() {
    */
   const handleNewSession = useCallback(() => {
     setSessionId("");
-    setSessionTitle("");
     setMessages([]);
     setFileList([]);
   }, [setFileList, setMessages]);
@@ -195,7 +193,7 @@ export default function ChatPage() {
           (session) => session.sessionId === value
         );
         if (selectedSession) {
-          setSessionTitle(selectedSession.title);
+          setSessionId(selectedSession.sessionId);
         }
       }
     },
@@ -248,7 +246,7 @@ export default function ChatPage() {
         sendMessage(undefined, {
           body,
         });
-      }, 1);
+      }, 200);
       return () => clearTimeout(timeout);
     },
     [addToolResult, agentName, sendMessage, sessionId]
@@ -267,8 +265,8 @@ export default function ChatPage() {
                 )
                 .map((message, messageIndex) => (
                   <Message
-                    key={messageIndex}
-                    className="w-full [&>div]:max-w-[100%]"
+                    key={message.id}
+                    className={`w-full [&>div]:max-w-[100%] ${message.id}`}
                     from={message.role}
                   >
                     <MessageContent className="w-full">
@@ -322,6 +320,21 @@ export default function ChatPage() {
                             </Action>
                           </Actions>
                         )}
+                      {message.metadata?.totalCount !== undefined && (
+                        <div className="flex items-center gap-2">
+                          <div className="text-sm text-muted-foreground">
+                            生成进度：{message.metadata?.completedCount}/
+                            {message.metadata?.totalCount}
+                          </div>
+                          <Progress
+                            className="flex-1"
+                            value={
+                              (100 * (message.metadata?.completedCount ?? 0)) /
+                              (message.metadata?.totalCount ?? 1)
+                            }
+                          />
+                        </div>
+                      )}
                     </MessageContent>
                   </Message>
                 ))}

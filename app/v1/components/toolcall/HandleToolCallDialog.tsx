@@ -7,6 +7,7 @@ import {
   RefinedExamDesignItem,
   RoughExamDesignItem,
 } from "../../types/exam-design";
+import { once } from "lodash-es";
 
 export type ToolResultHandler = (args: {
   toolCallId: string;
@@ -40,14 +41,14 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
-                  onConfirm={() => {
+                  onConfirm={once(() => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
                       tool: "startExamDesign",
                       result: "success",
                       agentName: "exam-designer",
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
@@ -65,7 +66,7 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   yoloMode={yoloMode}
                   isOpen={part.state === "input-available"}
-                  onConfirm={() => {
+                  onConfirm={once(() => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
                       tool: "startQuestionGeneration",
@@ -76,7 +77,7 @@ export default function HandleToolCallDialog({
                         refinedExamDesign: true,
                       },
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
@@ -94,7 +95,7 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
-                  onConfirm={async () => {
+                  onConfirm={once(async () => {
                     await mergeChatSessionData(sessionId, {
                       knowledgePoints: part.input
                         ?.knowledgePoints as KnowledgePoint[],
@@ -105,7 +106,7 @@ export default function HandleToolCallDialog({
                       result: "success",
                       agentName: "knowledge-analyst",
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
@@ -123,7 +124,7 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
-                  onConfirm={async () => {
+                  onConfirm={once(async () => {
                     const data = await getChatSessionData(sessionId);
                     if (!data) {
                       console.warn(
@@ -156,7 +157,7 @@ export default function HandleToolCallDialog({
                       result: "success",
                       agentName: "exam-designer",
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
@@ -174,7 +175,7 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
-                  onConfirm={async () => {
+                  onConfirm={once(async () => {
                     await mergeChatSessionData(sessionId, {
                       roughDesignExam: part.input
                         ?.questionTypes as RoughExamDesignItem[],
@@ -185,7 +186,7 @@ export default function HandleToolCallDialog({
                       result: "success",
                       agentName: "exam-designer",
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,
@@ -203,7 +204,7 @@ export default function HandleToolCallDialog({
                 <HumanConfirm
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
-                  onConfirm={async () => {
+                  onConfirm={once(async () => {
                     await mergeChatSessionData(sessionId, {
                       refinedExamDesign: part.input
                         ?.refined as RefinedExamDesignItem[],
@@ -214,7 +215,7 @@ export default function HandleToolCallDialog({
                       result: "success",
                       agentName: "exam-designer",
                     });
-                  }}
+                  })}
                   onReject={(reason) => {
                     handleToolResult({
                       toolCallId: part.toolCallId,

@@ -1,9 +1,11 @@
-import { FileProcessor, FileProcessors } from "@/app/types"
+
 import pLimit from 'p-limit'
 import { logger } from '@/utils/logger'
-import { llmRegistry } from "@/models"
-import { ProcessedFile } from "@/app/types"
+import { llmRegistry } from "@/app/v1/models"
+import { ProcessedFile } from "@/app/v1/types"
 import { ImageReaderSystemPrompt } from "@/app/v1/prompts/image"
+import { AvaliableFileProcessor } from '@/app/v1/types'
+import { documentParsers } from '@/app/v1/config'
 
 // 图片并发处理数量
 const MAX_IMAGE_CONCURRENT = 5
@@ -13,10 +15,10 @@ export const preProcess = async ({
     processor
 }: {
     files: File[],
-    processor: FileProcessor
+    processor: AvaliableFileProcessor
 }) => {
-    if (!FileProcessors.includes(processor)) {
-        throw new Error(`Invalid processor: ${processor}, expect: ${FileProcessors.join(', ')}`)
+    if (!documentParsers.includes(processor)) {
+        throw new Error(`Invalid processor: ${processor}, expect: ${documentParsers.join(', ')}`)
     }
     const processResults = await filePreProcess({
         files,
@@ -63,7 +65,7 @@ export const preProcess = async ({
 */
 export async function filePreProcess({ files, processor }: {
     files: File[],
-    processor: FileProcessor
+    processor: AvaliableFileProcessor
 }): Promise<ProcessedFile[]> {
     const processResults: ProcessedFile[] = []
     switch (processor) {

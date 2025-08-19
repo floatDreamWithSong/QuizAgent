@@ -1,4 +1,4 @@
-import { llmRegistry } from "@/models";
+import { llmRegistry } from "@/app/v1/models";
 import { convertToModelMessages, createUIMessageStreamResponse, stepCountIs, streamText } from "ai";
 import { PostAgentRequestBody } from "@/app/v1/types/api";
 import { ProcessedFileRow, supabase } from "@/app/lib/supabase";

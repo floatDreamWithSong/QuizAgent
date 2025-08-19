@@ -1,7 +1,7 @@
 import { createUIMessageStream, streamObject, UIMessageStreamWriter } from "ai"
 import { QuestionSchema, TaskScheduleItem, taskScheduleItemSchema, taskScheduleSchema } from "@/app/v1/types"
 import { queueUpPromise } from "@/utils/task-queue"
-import { llmRegistry } from "@/models"
+import { llmRegistry } from "@/app/v1/models"
 import { buildSchemaPrompt } from "@/app/v1/prompts/schema"
 import { TaskSchedulerSystemPrompt } from "@/app/v1/prompts/task-scheduler"
 import { PostAgentRequestBody } from "@/app/v1/types/api"

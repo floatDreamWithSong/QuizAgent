@@ -25,7 +25,7 @@ export const llmRegistry = createProviderRegistry({
       'knowledge-analyzer': wrapLanguageModel({
         model:
           process.env.SPEED_TEST 
-          ? cerebras('gpt-oss-120b')
+          ? cerebras('qwen-3-235b-a22b-instruct-2507')
           : createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
@@ -43,7 +43,7 @@ export const llmRegistry = createProviderRegistry({
       'question-designer': wrapLanguageModel({
         model:
           process.env.SPEED_TEST 
-          ? cerebras('gpt-oss-120b')
+          ? cerebras('qwen-3-235b-a22b-instruct-2507')
           : createDeepSeek({
           apiKey: process.env.PLANNER_LLM_PROVIDER_APIKEY,
           baseURL: process.env.PLANNER_LLM_PROVIDER_BASEURL,
