@@ -1,6 +1,6 @@
 import localforage from "localforage";
 import { CHAT_HISTORY_KEY, DATABASE, CHAT_TABLE } from "../config";
-import { ChatHistoryItem, HistoryData, ChatSessionData } from "../types";
+import { HistoryData, ChatSessionData } from "../types";
 import pLimit from "p-limit";
 
 const limit = pLimit(1)
@@ -12,12 +12,12 @@ const chatLocalForage = localforage.createInstance({
   storeName: CHAT_TABLE,
 });
 // 设置历史索引
-export const setChatHistoryIndex = async (history: HistoryData<ChatHistoryItem>) => {
+export const setChatHistoryIndex = async (history: HistoryData) => {
   await chatLocalForage.setItem(CHAT_HISTORY_KEY, history);
 }
 // 获取历史索引
 export const getChatHistory = async () => {
-  return await chatLocalForage.getItem<HistoryData<ChatHistoryItem>>(CHAT_HISTORY_KEY);
+  return await chatLocalForage.getItem<HistoryData>(CHAT_HISTORY_KEY);
 }
 // 设置会话数据
 const setChatSessionData = async (sessionId: string, data: ChatSessionData) => {

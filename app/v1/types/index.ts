@@ -8,11 +8,12 @@ export * from './knowledge';
 // 历史记录条目
 export interface HistoryItem {
   sessionId: string;
+  title: string;
 }
 
 // 历史记录
-export interface HistoryData<T extends HistoryItem = HistoryItem> {
-  list: T[];
+export interface HistoryData {
+  list: HistoryItem[];
 }
 
 export const AvaliableAgents = {

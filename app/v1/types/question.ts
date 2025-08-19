@@ -1,4 +1,4 @@
-import { KnowledgePoint } from "@/app/tools/knowledge";
+import { KnowledgePoint } from "./knowledge";
 import z from "zod";
 
 export const questionForms = [

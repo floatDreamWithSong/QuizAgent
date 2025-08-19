@@ -147,7 +147,7 @@ export default function ChatPage() {
           sessionId: id,
           title: `会话 ${new Date().toLocaleString()}`,
         };
-        const newHistoryData: HistoryData<ChatHistoryItem> = {
+        const newHistoryData: HistoryData = {
           list: [newHistoryItem, ...historySessions],
         };
 
