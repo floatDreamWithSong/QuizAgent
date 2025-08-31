@@ -75,10 +75,7 @@ export const llmRegistry = createProviderRegistry({
         }),
       }),
       'question-builder': wrapLanguageModel({
-        model:
-          process.env.SPEED_TEST 
-          ? cerebras('qwen-3-235b-a22b-instruct-2507')
-          : createDeepSeek({
+        model: createDeepSeek({
           apiKey: process.env.EXECUTOR_LLM_PROVIDER_APIKEY,
           baseURL: process.env.EXECUTOR_LLM_PROVIDER_BASEURL,
         }).languageModel('deepseek-chat'),
