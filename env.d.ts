@@ -14,6 +14,12 @@ declare namespace NodeJS {
         MINERU_ENDPOINT: string
 
         SPEED_TEST: string
+
+        NEXT_PUBLIC_SUPABASE_URL: string
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: string
+
+        RPM: string
+        MAX_PRALLEL: string
     }
 }
 declare module 'cytoscape-cose-bilkent';

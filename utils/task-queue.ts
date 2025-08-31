@@ -1,8 +1,8 @@
 import plimit from 'p-limit'
 
 // 任务队列配置
-const RPM = 60 // 每分钟请求次数限制
-const MAX_PRALLEL = 60 // 最大并行数量
+const RPM = Number.parseInt(process.env.RPM) // 每分钟请求次数限制
+const MAX_PRALLEL = Number.parseInt(process.env.MAX_PRALLEL) // 最大并行数量
 
 // 创建并发限制器
 const limit = plimit(MAX_PRALLEL)
