@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProviders } from "@/components/query-providers";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
   title: "My App",
@@ -25,6 +26,7 @@ export default function RootLayout({
             {children}
           </ThemeProvider>
         </QueryProviders>
+        <Toaster />
       </body>
     </html>
   );

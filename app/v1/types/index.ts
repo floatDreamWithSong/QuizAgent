@@ -45,5 +45,6 @@ export const AvaliableMIMETypes = {
   md: 'text/markdown',
 } as const
 export const AvaliableMIMETypesList = Object.values(AvaliableMIMETypes)
+export const AvaliableMIMETypesShortnameList = Object.keys(AvaliableMIMETypes) as (keyof typeof AvaliableMIMETypes)[]
 export const avaliableMIMETypeSchema = z.enum(AvaliableMIMETypesList)
 export type AvaliableMIMEType = (typeof AvaliableMIMETypes)[keyof typeof AvaliableMIMETypes]
