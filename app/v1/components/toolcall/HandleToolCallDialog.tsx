@@ -7,12 +7,14 @@ import {
   RefinedExamDesignItem,
   RoughExamDesignItem,
 } from "../../types/exam-design";
+import UploadConfirm from "@/app/v1/components/toolcall/UploadConfirm";
 
 export type ToolResultHandler = (args: {
   toolCallId: string;
   tool: AvaliableToolName;
   result: string;
   agentName: AvaliableAgent;
+  referencePaper?: string|null; // 参考试卷的markdown内容
   bodyOptions?: Partial<
     Record<keyof PostAgentRequestBody, boolean | undefined>
   >;
@@ -173,32 +175,35 @@ export default function HandleToolCallDialog({
               );
             case "tool-roughDesignExam":
               return (
-                <HumanConfirm
-                  isOpen={part.state === "input-available"}
-                  yoloMode={yoloMode}
-                  onConfirm={async () => {
-                    await mergeChatSessionData(sessionId, {
-                      roughDesignExam: part.input
-                        ?.questionTypes as RoughExamDesignItem[],
-                    });
-                    handleToolResult({
-                      toolCallId: part.toolCallId,
-                      tool: "roughDesignExam",
-                      result: "success",
-                      agentName: "exam-designer",
-                    });
-                  }}
-                  onReject={(reason) => {
-                    handleToolResult({
-                      toolCallId: part.toolCallId,
-                      tool: "roughDesignExam",
-                      result: `user-declined: ${reason}`,
-                      agentName: "exam-designer",
-                    });
-                  }}
-                  description="设计考卷如下："
-                  key={`${message.id}-${i}-${part.type}`}
-                />
+                  <UploadConfirm
+                    isOpen={part.state === "input-available" }
+                    yoloMode={yoloMode}
+                    onConfirm={async (referencePaper?: string) => {
+                      await mergeChatSessionData(sessionId, {
+                        roughDesignExam: part.input
+                          ?.questionTypes as RoughExamDesignItem[],
+                        referencePaper: referencePaper,
+                      });
+                      handleToolResult({
+                        toolCallId: part.toolCallId,
+                        tool: "roughDesignExam",
+                        result: "success",
+                        agentName: "exam-designer",
+                        referencePaper: referencePaper || null,
+                      });
+                    }}
+                    onReject={(reason) => {
+                      handleToolResult({
+                        toolCallId: part.toolCallId,
+                        tool: "roughDesignExam",
+                        result: `user-declined: ${reason}`,
+                        agentName: "exam-designer",
+                        referencePaper: null,
+                      });
+                    }}
+                    description="设计考卷如下："
+                    key={`${message.id}-${i}-${part.type}`}
+                  />
               );
             case "tool-refinedDesignExam":
               return (
