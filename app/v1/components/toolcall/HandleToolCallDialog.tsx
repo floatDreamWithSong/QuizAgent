@@ -8,6 +8,7 @@ import {
   RoughExamDesignItem,
 } from "../../types/exam-design";
 import UploadConfirm from "@/app/v1/components/toolcall/UploadConfirm";
+import {useReferenceFile} from "@/app/v1/utils/referenceFile";
 
 export type ToolResultHandler = (args: {
   toolCallId: string;
@@ -31,6 +32,8 @@ export default function HandleToolCallDialog({
   yoloMode: boolean;
   sessionId: string;
 }) {
+  const {addReferenceFile} = useReferenceFile();
+
   return (
     <div key={`${message.id}-tool-call-dialog`}>
       {message.parts
@@ -178,11 +181,17 @@ export default function HandleToolCallDialog({
                   <UploadConfirm
                     isOpen={part.state === "input-available" }
                     yoloMode={yoloMode}
-                    onConfirm={async (referencePaper?: string) => {
+                    onUpload={async (file)=> {
+                      await addReferenceFile(sessionId, file);
+                      }
+                    }
+                    onConfirm={async () => {
+                      const sessionData = await getChatSessionData(sessionId);
+                      const referencePaper = sessionData?.referencePaper;
+
                       await mergeChatSessionData(sessionId, {
                         roughDesignExam: part.input
                           ?.questionTypes as RoughExamDesignItem[],
-                        referencePaper: referencePaper,
                       });
                       handleToolResult({
                         toolCallId: part.toolCallId,
@@ -211,6 +220,8 @@ export default function HandleToolCallDialog({
                   isOpen={part.state === "input-available"}
                   yoloMode={yoloMode}
                   onConfirm={async () => {
+                    const sessionData = await getChatSessionData(sessionId);
+                    const referencePaper = sessionData?.referencePaper;
                     await mergeChatSessionData(sessionId, {
                       refinedExamDesign: part.input
                         ?.refined as RefinedExamDesignItem[],
@@ -220,6 +231,7 @@ export default function HandleToolCallDialog({
                       tool: "refinedDesignExam",
                       result: "success",
                       agentName: "exam-designer",
+                      referencePaper: referencePaper || null,
                     });
                   }}
                   onReject={(reason) => {
