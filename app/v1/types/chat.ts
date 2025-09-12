@@ -12,6 +12,7 @@ export interface ChatSessionData {
   files?: UIFile[]
   knowledgePoints?: KnowledgePoint[]
   roughDesignExam?: RoughExamDesignItem[]
+  referencePaper?: string
   refinedExamDesign?: RefinedExamDesignItem[]
   questions?: Question[]
 }

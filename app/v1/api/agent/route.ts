@@ -10,7 +10,7 @@ import { roughDesignExam, refinedDesignExam } from "@/app/v1/tools/exam-design";
 import { createQuestionStream } from "./questionStream";
 
 export async function POST(req: Request) {
-  const { messages: uiMessages, agentName, fileHashIds, knowledgePoints, refinedExamDesign }: PostAgentRequestBody = await req.json();
+  const { messages: uiMessages, agentName, fileHashIds, knowledgePoints, refinedExamDesign,referencePaper }: PostAgentRequestBody = await req.json();
   const modelMessages = convertToModelMessages(uiMessages)
   if (agentName === 'knowledge-analyst') {
     if (fileHashIds) {
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
           content: `## 文件名: ${file.filename}\n\n## 文件内容: ${file.markdown}`
         })
       })
-      if(files.length === 0) {
+      if (files.length === 0) {
         console.warn('no files found')
       }
     }
@@ -57,6 +57,14 @@ export async function POST(req: Request) {
     // })
     // return createUIMessageStreamResponse({ stream: startStream });
   } else if (agentName === 'exam-designer') {
+    // 如果有参考试卷内容，添加到消息中
+    if (referencePaper) {
+      modelMessages.push({
+        role: 'user',
+        content: `## 参考试卷内容:\n\n${referencePaper}`
+      });
+    }
+
     const result = streamText({
       model: llmRegistry.languageModel('planner:question-designer'),
       messages: modelMessages,
@@ -101,4 +109,3 @@ export async function POST(req: Request) {
     msg: 'agent not found',
   }, { status: 400 })
 }
-

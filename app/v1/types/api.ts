@@ -17,6 +17,7 @@ export interface PostAgentRequestBody{
   fileHashIds?: string[],
   knowledgePoints?: KnowledgePoint[], // 知识点信息，用于taskScheduler提取知识点材料
   refinedExamDesign?: RefinedExamDesignItem[] // 题目信息，用于questionBuilder生成题目
+  referencePaper?: string, // 参考试卷的markdown内容
 }
 
 // 用户上传文件，可以选择将处理后的结果保存在云端，以便后续使用

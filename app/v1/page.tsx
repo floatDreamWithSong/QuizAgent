@@ -215,9 +215,10 @@ export default function ChatPage() {
       tool,
       result: output,
       agentName: newAgentName,
+             referencePaper,
       bodyOptions = {},
     }) => {
-      console.log('handleToolResult', toolCallId, tool, output, newAgentName, bodyOptions);
+      console.log('handleToolResult', toolCallId, tool, output, newAgentName, referencePaper,bodyOptions);
       await addToolResult({
         toolCallId,
         tool,
@@ -241,6 +242,11 @@ export default function ChatPage() {
         refinedExamDesign: bodyOptions.refinedExamDesign
           ? await getChatSessionData(sessionId).then(
               (data) => data?.refinedExamDesign
+            )
+          : undefined,
+        referencePaper: referencePaper
+            ?await getChatSessionData(sessionId).then(
+              (data) => data?.referencePaper
             )
           : undefined,
       };

@@ -13,8 +13,10 @@ export const roughDesignExam = tool({
 
 export const refinedDesignExam = tool({
   name: 'refinedDesignExam',
-  description: '根据之前的考试设计，结合已有的知识点信息，精化试题的设计方案',
-  inputSchema: refinedExamDesign,
+  description: '根据之前的考试设计和参考试卷，结合已有的知识点信息，精化试题的设计方案',
+  inputSchema: refinedExamDesign.extend({
+    referencePaper: z.string().optional()
+  .describe('可选择上传参考试卷的内容')}),
   outputSchema: z.object({
     result: z.string().describe('精化执行结果'),
   }),
