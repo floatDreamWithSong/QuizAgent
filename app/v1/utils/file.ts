@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { UIFile } from "../components/FileList";
 import { avaliableMIMETypeSchema } from "../types";
 import { getChatSessionData, mergeChatSessionData } from "../store";
+import{calculateFileHashPre, uploadFilePre} from "@/app/v1/utils/fileProcessing";
 
 // 管理一个会话中使用的文件
 export const useFile = () => {
@@ -9,50 +10,16 @@ export const useFile = () => {
 
   // 计算文件hash
   const calculateFileHash = useCallback((file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const worker = new Worker('/file-hash.js');
-      
-      worker.onmessage = (e) => {
-        if (e.data.hash) {
-          resolve(e.data.hash);
-        }
-      };
-      
-      worker.onerror = (error) => {
-        reject(error);
-      };
-      
-      worker.postMessage({ file, chunkSize: 2 * 1024 * 1024 }); // 2MB chunks
-    });
+    return calculateFileHashPre(file);
   }, []);
 
   // 上传文件到服务器
-  const uploadFile = useCallback(async (file: File, hash: string, processor: string, vector: boolean = false) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('name', file.name);
-    formData.append('size', file.size.toString());
-    formData.append('mimetype', file.type);
-    formData.append('hash', hash);
-    formData.append('processor', processor);
-    formData.append('vector', vector.toString());
-
-    try {
-      const response = await fetch('/v1/api/file', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Upload failed: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      return result;
-    } catch (error) {
-      console.error('File upload error:', error);
-      throw error;
-    }
+  const uploadFile = useCallback(async (
+      file: File,
+      hash: string,
+      processor: string,
+      vector: boolean = false) => {
+    return uploadFilePre(file, hash, processor, vector);
   }, []);
 
   const addFile = useCallback(async (sessionId: string, file: File, processor: string = 'markitdown', vector: boolean = false) => {
