@@ -1,3 +1,4 @@
+import { UploadFileResponse } from "../types/api";
 
 // 计算文件hash
 export const calculateFileHashPre = (file: File): Promise<string> => {
@@ -38,7 +39,7 @@ export const calculateFileHashPre = (file: File): Promise<string> => {
                 method: 'POST',
                 body: formData,
             });
-            return await response.json();
+            return (await response.json()) as UploadFileResponse;
 
         } catch (error) {
             console.error('File upload error:', error);

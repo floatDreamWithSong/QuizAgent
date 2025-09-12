@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/app/lib/supabase';
 import { preProcess } from './document-process';
-import { ResponseBody } from '../../types/api';
+import { ResponseBody, UploadFileResponse } from '@/app/v1/types/api';
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +15,7 @@ export async function POST(request: NextRequest) {
     const hash = formData.get('hash') as string;
     const processor = formData.get('processor') as string;
     const vector = formData.get('vector') === 'true';
+    const returnContent = formData.get('returnContent') ?? false
 
     // 验证必需字段
     if (!file || !name || !size || !mimetype || !hash || !processor) {
@@ -95,10 +96,11 @@ export async function POST(request: NextRequest) {
       console.log('Vector processing requested for file:', fileHashId);
     }
 
-    return NextResponse.json<ResponseBody<{ fileHashId: string }>>({
+    return NextResponse.json<UploadFileResponse>({
       success: true,
       data: {
-        fileHashId: fileHashId
+        fileHashId,
+        fileContent: returnContent ? processedFile.markdown :undefined
       }
     });
 

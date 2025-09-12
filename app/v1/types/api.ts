@@ -32,9 +32,11 @@ export interface UploadFile {
 export interface UploadFileRequestBody extends UploadFile {
   processor: AvaliableFileProcessor,
   vector: boolean, // 是否向量化，这将会存储文件到向量数据库，否则只将文件解析内容存储到数据库
+  returnContent?: boolean // 上传后是否返回文件信息，默认为false
 }
 export type UploadFileResponse = ResponseBody<{
   fileHashId: string,
+  fileContent?: string
 }>
 
 export const messageMetadataSchema = z.object({

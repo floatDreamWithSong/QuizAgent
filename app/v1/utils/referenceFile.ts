@@ -15,17 +15,13 @@ export const useReferenceFile = () => {
         setIsUploading(true);
         try {
             const hash = await calculateFileHashPre(file);
-            await uploadFilePre(file, hash, processor, vector);
-            const { data: refFile } = await supabase
-                .from("processed_files")
-                .select("markdown")
-                .eq("file_hash_id", hash)
-                .single();
+            const {data:{fileContent:refFile}} = await uploadFilePre(file, hash, processor, vector);
+
             console.log("refFile", refFile);
             if (refFile) {
-                setReferencePaper(refFile.markdown);
+                setReferencePaper(refFile);
                 await mergeChatSessionData(sessionId, {
-                    referencePaper: refFile.markdown,
+                    referencePaper: refFile,
                 });
             }
         } catch (error) {
