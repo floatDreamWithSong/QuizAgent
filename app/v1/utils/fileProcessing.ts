@@ -24,7 +24,7 @@ export const calculateFileHashPre = (file: File): Promise<string> => {
        file: File,
        hash: string,
        processor: string,
-       vector: boolean = false) => {
+       vector: boolean = false, returnContent: boolean = false) => {
         const formData = new FormData();
         formData.append('file', file);
         formData.append('name', file.name);
@@ -33,6 +33,7 @@ export const calculateFileHashPre = (file: File): Promise<string> => {
         formData.append('hash', hash);
         formData.append('processor', processor);
         formData.append('vector', vector.toString());
+        if(returnContent) formData.append('returnContent', 'true')
 
         try {
             const response = await fetch('/v1/api/file', {

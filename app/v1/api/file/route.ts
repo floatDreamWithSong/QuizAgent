@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     const hash = formData.get('hash') as string;
     const processor = formData.get('processor') as string;
     const vector = formData.get('vector') === 'true';
-    const returnContent = formData.get('returnContent') ?? false
+    const returnContent = formData.get('returnContent') === 'true'
 
     // 验证必需字段
     if (!file || !name || !size || !mimetype || !hash || !processor) {

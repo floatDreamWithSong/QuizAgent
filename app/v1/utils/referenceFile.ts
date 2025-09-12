@@ -15,7 +15,7 @@ export const useReferenceFile = () => {
         setIsUploading(true);
         try {
             const hash = await calculateFileHashPre(file);
-            const {data:{fileContent:refFile}} = await uploadFilePre(file, hash, processor, vector);
+            const {data:{fileContent:refFile}} = await uploadFilePre(file, hash, processor, vector, true);
 
             console.log("refFile", refFile);
             if (refFile) {
