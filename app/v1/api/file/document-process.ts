@@ -68,6 +68,16 @@ export async function filePreProcess({ files, processor }: {
     processor: AvaliableFileProcessor
 }): Promise<ProcessedFile[]> {
     const processResults: ProcessedFile[] = []
+    const isTextFile = (file: File) => file.type === 'text/plain'
+    if (files.some(isTextFile)) {
+        processResults.push(...await Promise.all(files
+            .filter(isTextFile)
+            .map(textProcessor)))
+        files = files.filter(file => !isTextFile(file))
+    }
+    if(files.length === 0){
+        return processResults
+    }
     switch (processor) {
         case 'markitdown':
             if (files.length !== 1) {
@@ -89,6 +99,17 @@ export async function filePreProcess({ files, processor }: {
             processResults.push(...await mineruProcessor(files))
     }
     return processResults
+}
+/**
+ * 处理纯文本（md,txt）
+ */
+async function textProcessor(file: File) {
+    const content = await file.text()
+    return {
+        filename: file.name,
+        markdown: content,
+        images: [],
+    }
 }
 /**
  * 关注markitdown的交互
