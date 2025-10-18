@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { calculateFileHashPre, uploadFilePre } from './fileProcessing';
-import { supabase } from '@/app/lib/supabase';
 import {mergeChatSessionData} from "@/app/v1/store";
 
 export const useReferenceFile = () => {

@@ -25,7 +25,7 @@ export default function UploadFileButton({
 
   return (
     <div className="relative">
-      <PromptInputButton asChild>
+      <PromptInputButton variant={'outline'} asChild>
         <label htmlFor="file-upload" className="cursor-pointer">
           <UploadIcon className="w-4 h-4" />
         </label>

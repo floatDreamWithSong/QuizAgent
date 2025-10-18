@@ -367,8 +367,8 @@ export default function ChatPage() {
                 />
                 <Separator />
                 {/* 工具栏，包含Yolo Mode和Parser选择 */}
-                <PromptInputToolbar className="m-2">
-                  <PromptInputTools className="space-x-0.5">
+                <PromptInputToolbar className="m-2 space-x-1">
+                  <PromptInputTools className="space-x-0.5 flex-wrap w-full flex">
                     {/* Yolo Mode按钮 */}
                     <YoloButton yoloMode={yoloMode} setYoloMode={setYoloMode} />
                     {/* 解析器选择器 */}
@@ -376,23 +376,23 @@ export default function ChatPage() {
                       handleParserChange={handleParserChange}
                       parser={parser}
                     />
-                    <UploadFileButton
-                      onUpload={(file) => addFile(sessionId, file, parser)}
-                    />
 
                     {/* 历史会话选择器 - 只显示存储的对话 */}
                     {historySessions.length > 0 && (
                       <HistorySelector
-                        historySessions={historySessions}
-                        sessionId={sessionId}
+                      historySessions={historySessions}
+                      sessionId={sessionId}
                         handleHitorySessionChange={handleHitorySessionChange}
-                      />
-                    )}
+                        />
+                      )}
                     {/* 新建会话按钮 */}
                     {messages.length > 0 && (
                       <CreateNewChat handleNewSession={handleNewSession} />
                     )}
                   </PromptInputTools>
+                    <UploadFileButton
+                      onUpload={(file) => addFile(sessionId, file, parser)}
+                    />
                   <PromptInputSubmit
                     disabled={status === "ready" && !userPrompt}
                     status={status}

@@ -7,7 +7,6 @@ import {
   RefinedExamDesignItem,
   RoughExamDesignItem,
 } from "../../types/exam-design";
-import UploadConfirm from "@/app/v1/components/toolcall/UploadConfirm";
 import {useReferenceFile} from "@/app/v1/utils/referenceFile";
 
 export type ToolResultHandler = (args: {
@@ -178,7 +177,7 @@ export default function HandleToolCallDialog({
               );
             case "tool-roughDesignExam":
               return (
-                  <UploadConfirm
+                  <HumanConfirm
                     isOpen={part.state === "input-available" }
                     yoloMode={yoloMode}
                     onUpload={async (file)=> {
