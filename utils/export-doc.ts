@@ -3,12 +3,12 @@ import { Question, questionForms } from "@/app/v1/types/question";
 // 快捷保存函数
 import { saveAs } from "file-saver";
 // 文档生成器，以及文件流导出
-import { 
-  Document, 
-  Packer, 
-  Paragraph, 
-  TextRun, 
-  AlignmentType, 
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  AlignmentType,
   HeadingLevel
 } from 'docx';
 
@@ -20,18 +20,24 @@ export const exportDoc = (message: UIMessageV1) => {
 
   // 题型中文映射
   const questionTypeNames = {
-    'single-choice': '一、单项选择题',
-    'multiple-choice': '二、多项选择题', 
-    'judgment': '三、判断题',
-    'fill-in-the-blank': '四、填空题',
-    'short-answer': '五、简答题',
+    'single-choice': '单项选择题',
+    'multiple-choice': '多项选择题',
+    'judgment': '判断题',
+    'fill-in-the-blank': '填空题',
+    'short-answer': '简答题',
   };
 
-  // 按题型分组
+  // 按题型分组，只保留有题目的题型
   const questionsByType = questionForms.reduce((acc, form) => {
-    acc[form] = questionArr.filter(q => q.form === form);
+    const questions = questionArr.filter(q => q.form === form);
+    if (questions.length > 0) {
+      acc[form] = questions;
+    }
     return acc;
   }, {} as Record<string, Question[]>);
+
+  // 获取实际存在的题型，按预定义顺序排列
+  const existingQuestionTypes = questionForms.filter(form => questionsByType[form]);
 
   // 每组内按难度排序（基于描述长度和答案复杂度）
   const sortByDifficulty = (questions: Question[]) => {
@@ -46,14 +52,20 @@ export const exportDoc = (message: UIMessageV1) => {
   const questionParagraphs: Paragraph[] = [];
   let globalQuestionNumber = 1;
 
-  questionForms.forEach(form => {
+  // 中文数字映射
+  const chineseNumbers = ['一', '二', '三', '四', '五'
+    // , '六', '七', '八', '九', '十'
+  ];
+
+  existingQuestionTypes.forEach((form, index) => {
     const questions = questionsByType[form];
-    if (questions.length === 0) return;
+    const typeNumber = chineseNumbers[index];
+    const typeName = questionTypeNames[form as keyof typeof questionTypeNames];
 
     // 添加题型标题
     questionParagraphs.push(
       new Paragraph({
-        text: questionTypeNames[form as keyof typeof questionTypeNames],
+        text: `${typeNumber}、${typeName}`,
         heading: HeadingLevel.HEADING_1,
         alignment: AlignmentType.LEFT,
         spacing: { before: 400, after: 200 }
@@ -110,7 +122,7 @@ export const exportDoc = (message: UIMessageV1) => {
 
   // 生成答案解析部分
   const answerParagraphs: Paragraph[] = [];
-  
+
   // 添加答案解析标题
   answerParagraphs.push(
     new Paragraph({
@@ -123,14 +135,12 @@ export const exportDoc = (message: UIMessageV1) => {
 
   // 重新编号并添加答案解析
   globalQuestionNumber = 1;
-  questionForms.forEach(form => {
+  existingQuestionTypes.forEach(form => {
     const questions = questionsByType[form];
-    if (questions.length === 0) return;
-
     const sortedQuestions = sortByDifficulty(questions);
     sortedQuestions.forEach(question => {
       let answerText = "";
-      
+
       if (question.form === 'judgment') {
         answerText = question.answer ? "正确" : "错误";
       } else if (Array.isArray(question.answer)) {
