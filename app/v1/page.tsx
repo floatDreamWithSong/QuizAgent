@@ -50,6 +50,8 @@ import { Action } from "@/components/ai-elements/actions";
 import { RefreshCcwIcon, CopyIcon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useFile } from "./utils";
+import { Button } from "@/components/ui/button";
+import { exportDoc } from "@/utils/export-doc";
 
 export default function ChatPage() {
   const [sessionId, setSessionId] = useState<string>(""); // 当前会话sessionId
@@ -259,6 +261,7 @@ export default function ChatPage() {
     },
     [addToolResult, agentName, sendMessage, sessionId]
   );
+  const handleExport = exportDoc
   return (
     <div className="app h-screen">
       <ResizablePanelGroup direction="horizontal" className="w-full">
@@ -329,6 +332,7 @@ export default function ChatPage() {
                           </Actions>
                         )}
                       {message.metadata?.totalCount !== undefined && (
+                          <>
                         <div className="flex items-center gap-2">
                           <div className="text-sm text-muted-foreground">
                             生成进度：{message.metadata?.completedCount}/
@@ -340,8 +344,16 @@ export default function ChatPage() {
                               (100 * (message.metadata?.completedCount ?? 0)) /
                               (message.metadata?.totalCount ?? 1)
                             }
-                          />
+                            />
                         </div>
+                        {
+                          (message.metadata?.totalCount > 0 && message.metadata?.totalCount === message.metadata?.completedCount) && (
+                            <Button className="w-full mt-4" onClick={() => handleExport(message)}>
+                              导出
+                            </Button>
+                          )
+                        }
+                        </>
                       )}
                     </MessageContent>
                   </Message>
