@@ -14,7 +14,7 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { useChat } from "@ai-sdk/react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -54,7 +54,7 @@ import { Button } from "@/components/ui/button";
 import { exportDoc } from "@/utils/export-doc";
 import { useRouter, useSearchParams } from "next/navigation";
 
-export default function ChatPage() {
+function ChatPageContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("sessionId") || "";
   const router = useRouter();
@@ -272,6 +272,7 @@ export default function ChatPage() {
   const handleExport = exportDoc
   return (
 
+
     <ResizablePanelGroup direction="horizontal" className="w-full">
       <ResizablePanel defaultSize={50}>
         <Conversation className=" h-full overflow-hidden relative">
@@ -478,5 +479,16 @@ export default function ChatPage() {
       </ResizablePanel>
     </ResizablePanelGroup>
 
+
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <div className="w-full h-full flex-1 overflow-hidden">
+      <Suspense fallback={<Loading />}>
+        <ChatPageContent />
+      </Suspense>
+    </div>
   );
 }

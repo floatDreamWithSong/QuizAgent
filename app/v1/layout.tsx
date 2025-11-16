@@ -4,7 +4,7 @@ import { QueryProviders } from "@/components/query-providers";
 import { Toaster } from "@/components/ui/sonner";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import Link from "next/link";
-import { ArrowLeft, Bird, Bot, Database, User } from "lucide-react";
+import { ArrowLeft, Bird, Bot, Database, User, Globe } from "lucide-react";
 
 
 export const metadata: Metadata = {
@@ -52,6 +52,13 @@ export default function RootLayout({
                     </SidebarMenuItem>
                     <SidebarMenuItem>
                       <SidebarMenuButton asChild>
+                        <Link href="/v1/public">
+                          <Globe />
+                          社区</Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
                         <Link href="/v1/account">
                           <User />
                           账户</Link>
@@ -67,13 +74,12 @@ export default function RootLayout({
                     </SidebarMenuButton>
                 </SidebarFooter>
               </Sidebar>
-              <main className="w-full flex flex-col h-screen">
-                <nav className="border-b-2 p-1" >
+              <main className="w-full flex flex-col h-screen relative">
+                <nav className="border-b-2 p-1 sticky top-0 bg-background z-50" >
                   <SidebarTrigger className="relative z-50" size={"lg"} />
                 </nav>
-                <div className="w-full h-full overflow-hidden flex-1">
                   {children}
-                </div>
+
               </main>
             </SidebarProvider>
           </ThemeProvider>
