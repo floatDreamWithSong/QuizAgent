@@ -28,13 +28,13 @@
 </br>
 
 - [课件帮](https://kejian365.com/tdh-portal/?keyword=ai%E7%94%9F%E6%88%90%E9%A2%98%E7%9B%AE&pingtai=biying&msclkid=cc3699fd5a151a036723f12c6b44e199#/proVersionCreateExam?type=description)
-**工作流程**：上传文件 → 解析文件 → 设计试卷 → 生成试卷 → 导出保存
+  **工作流程**：上传文件 → 解析文件 → 设计试卷 → 生成试卷 → 导出保存
   - **输入多元化**：可根据 **描述、上传文件、输入文本** 生成试题
     ![用户输入](./imgs/2-1.png)
   - 其他同上。
     ![1，和2图对比可以看到题目考核知识点单一，并且容易重复](./imgs/2-2.png)
     ![2](./imgs/2-3.png)
-  
+
 </br>
 
 - [小花狮智能阅读](https://elion-read.aiecnu.net)
@@ -82,7 +82,7 @@ graph TD
     F --> G[task-scheduler Agent<br/>智能任务分配]
     G --> H[并行题目生成]
     H --> I[实时渲染题目]
-    
+
     style A fill:#e1f5fe
     style C fill:#f3e5f5
     style E fill:#fff3e0
@@ -120,29 +120,18 @@ graph TD
 **主从Agent异步流水线的协作方案**:
 
 1. **Agent定义与切换**: 在后端`api/agent/route.ts`中，我们根据前端请求的`agentName`参数，动态地为会话选择不同的System Prompt和工具集（Tool Set）。
-    - `knowledge-analyst`被赋予`KnowledgePlannerSystemPrompt`和`createKnowledgeEntity`等知识提取工具。
-    - `exam-designer`则被赋予`ExamDesignerSystemPrompt`和`roughDesignExam`等试题规划工具。
+   
+   - `knowledge-analyst`被赋予`KnowledgePlannerSystemPrompt`和`createKnowledgeEntity`等知识提取工具。
+   - `exam-designer`则被赋予`ExamDesignerSystemPrompt`和`roughDesignExam`等试题规划工具。
 
 2. **状态转移与唤醒**: Agent之间的“接力”通过前端`handleToolResult`函数实现。当一个Agent（如`knowledge-analyst`）完成其任务并调用了“切换Agent”的工具（如`startExamDesign`）后，前端会捕获这个结果，并**更新下一个请求的`agentName`**，从而在下一次对话中调用对应的Agent。
 
 3. **人机协同接口**:
-    - **Tool Calling**: AI的每一个重要行为决策都被封装成工具调用。
-    - **前端渲染与确认**: 前端`HandleToolCallDialog`组件负责将这个“决策”可视化地呈现给用户，允许用户介入Agent的工作流程进行调整。
-    - **Yolo模式**: `yoloMode`状态允许用户跳过手动确认，实现全自动流水线，为两种模式提供了灵活切换。
+   
+   - **Tool Calling**: AI的每一个重要行为决策都被封装成工具调用。
+   - **前端渲染与确认**: 前端`HandleToolCallDialog`组件负责将这个“决策”可视化地呈现给用户，允许用户介入Agent的工作流程进行调整。
+   - **Yolo模式**: `yoloMode`状态允许用户跳过手动确认，实现全自动流水线，为两种模式提供了灵活切换。
 
 这个“Agent动态切换 + 工具调用 + 前端确认”的闭环，构成了我们“主从Agent异步流水线”的核心实现。
 
-## 6. 项目剩余待完成的任务和改进方向
-
-尽管项目核心框架已基本完成，但仍有以下关键任务需要攻克：
-
-1. **【核心】题库检索**:
-    - **任务**: 实现“拼好题”和“好题二创”的设想，需要打通与题库的连接。在生成题目前，能够根据知识点切片检索教师私人题库、网络公开题库。而我们目前只是在精细生成前临时的加入参考试题
-    - **方向**:
-        1. 定义一个新的工具，如`searchQuestionFromBank(query: string)`。
-        2. 在工具的实现中，通过`fetch`调用一个真实的题库API。
-        3. 将这个新工具赋予`exam-designer` Agent，让它在精细化设计时，可以自主决策去检索相关题目作为参考。
-
-2. **【体验】增强前端手动调整功能、导出docx、pdf等常用试题格式**:
-    - **任务**: 目前用户只能“同意”或“拒绝”AI的计划，但无法直接“修改”它。并且题目的最终数据结构仍然处于json数据结构中
-    - **方向**: 改造`RoughExamDesignRenderer`等渲染组件，使其不仅仅是展示，而是一个可交互的表单。用户可以直接在UI上修改题目数量、分数等，然后将修改后的结果作为工具调用的最终参数。
+# 
