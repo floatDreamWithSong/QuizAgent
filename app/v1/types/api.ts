@@ -17,6 +17,7 @@ export interface PostAgentRequestBody{
   fileHashIds?: string[],
   knowledgePoints?: KnowledgePoint[], // 知识点信息，用于taskScheduler提取知识点材料
   refinedExamDesign?: RefinedExamDesignItem[] // 题目信息，用于questionBuilder生成题目
+  referencePaper?: string, // 参考试卷的markdown内容
 }
 
 // 用户上传文件，可以选择将处理后的结果保存在云端，以便后续使用
@@ -31,9 +32,11 @@ export interface UploadFile {
 export interface UploadFileRequestBody extends UploadFile {
   processor: AvaliableFileProcessor,
   vector: boolean, // 是否向量化，这将会存储文件到向量数据库，否则只将文件解析内容存储到数据库
+  returnContent?: boolean // 上传后是否返回文件信息，默认为false
 }
 export type UploadFileResponse = ResponseBody<{
   fileHashId: string,
+  fileContent?: string
 }>
 
 export const messageMetadataSchema = z.object({

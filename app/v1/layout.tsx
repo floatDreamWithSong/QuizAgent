@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProviders } from "@/components/query-providers";
 import { Toaster } from "@/components/ui/sonner";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import Link from "next/link";
+import { ArrowLeft, Bird, Bot, Database, User, Globe } from "lucide-react";
+
 
 export const metadata: Metadata = {
   title: "My App",
@@ -13,6 +17,7 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // const [historySessions, setHistorySessions] = useState<ChatHistoryItem[]>([]); // 会话历史sessionId
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
@@ -23,7 +28,60 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            {children}
+            <SidebarProvider>
+              <Sidebar>
+                <SidebarContent >
+                  <SidebarMenu className="flex flex-col gap-2 p-2">
+                    <div className="flex items-center gap-2 p-2 text-center">
+                      <Bird className="size-8" />
+                      <h1 className="text-2xl font-bold">华知智析</h1>
+                    </div>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <Link href="/v1/">
+                          <Bot />
+                          代理</Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <Link href="/v1/data">
+                          <Database />
+                          资产</Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <Link href="/v1/public">
+                          <Globe />
+                          社区</Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton asChild>
+                        <Link href="/v1/account">
+                          <User />
+                          账户</Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarContent>
+                <SidebarFooter>
+                    <SidebarMenuButton asChild>
+                      <Link href="/auth/login">
+                        <ArrowLeft />
+                        登出</Link>
+                    </SidebarMenuButton>
+                </SidebarFooter>
+              </Sidebar>
+              <main className="w-full flex flex-col h-screen relative">
+                <nav className="border-b-2 p-1 sticky top-0 bg-background z-50" >
+                  <SidebarTrigger className="relative z-50" size={"lg"} />
+                </nav>
+                  {children}
+
+              </main>
+            </SidebarProvider>
           </ThemeProvider>
         </QueryProviders>
         <Toaster />

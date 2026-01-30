@@ -14,7 +14,7 @@ import {
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { useChat } from "@ai-sdk/react";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -50,9 +50,19 @@ import { Action } from "@/components/ai-elements/actions";
 import { RefreshCcwIcon, CopyIcon } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useFile } from "./utils";
+import { Button } from "@/components/ui/button";
+import { exportDoc } from "@/utils/export-doc";
+import { useRouter, useSearchParams } from "next/navigation";
 
-export default function ChatPage() {
-  const [sessionId, setSessionId] = useState<string>(""); // 当前会话sessionId
+function ChatPageContent() {
+  const searchParams = useSearchParams();
+  const sessionId = searchParams.get("sessionId") || "";
+  const router = useRouter();
+  const setSessionId = useCallback((value: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("sessionId", value);
+    router.push(`/v1?${params.toString()}`, { scroll: false });
+  }, [router, searchParams]);
   const [historySessions, setHistorySessions] = useState<ChatHistoryItem[]>([]); // 会话历史sessionId
   const [userPrompt, setUserPrompt] = useState("");
   const { fileList, addFile, removeFile, setFileList } = useFile();
@@ -165,7 +175,7 @@ export default function ChatPage() {
       }
       setUserPrompt("");
     },
-    [historySessions, sendPrompt, sessionId, userPrompt]
+    [historySessions, sendPrompt, sessionId, setSessionId, userPrompt]
   );
   const handleStop = useCallback(
     (e: React.FormEvent<HTMLFormElement>) => {
@@ -182,7 +192,7 @@ export default function ChatPage() {
     setSessionId("");
     setMessages([]);
     setFileList([]);
-  }, [setAgentName, setFileList, setMessages]);
+  }, [setFileList, setMessages, setSessionId]);
   /**
    * 历史会话切换
    */
@@ -198,7 +208,7 @@ export default function ChatPage() {
         }
       }
     },
-    [historySessions, sessionId]
+    [historySessions, sessionId, setSessionId]
   );
   /**
    * 处理器切换
@@ -215,9 +225,10 @@ export default function ChatPage() {
       tool,
       result: output,
       agentName: newAgentName,
+      referencePaper,
       bodyOptions = {},
     }) => {
-      console.log('handleToolResult', toolCallId, tool, output, newAgentName, bodyOptions);
+      console.log('handleToolResult', toolCallId, tool, output, newAgentName, referencePaper, bodyOptions);
       await addToolResult({
         toolCallId,
         tool,
@@ -235,13 +246,18 @@ export default function ChatPage() {
         agentName: newAgentName,
         knowledgePoints: bodyOptions.knowledgePoints
           ? await getChatSessionData(sessionId).then(
-              (data) => data?.knowledgePoints
-            )
+            (data) => data?.knowledgePoints
+          )
           : undefined,
         refinedExamDesign: bodyOptions.refinedExamDesign
           ? await getChatSessionData(sessionId).then(
-              (data) => data?.refinedExamDesign
-            )
+            (data) => data?.refinedExamDesign
+          )
+          : undefined,
+        referencePaper: referencePaper
+          ? await getChatSessionData(sessionId).then(
+            (data) => data?.referencePaper
+          )
           : undefined,
       };
       const timeout = setTimeout(() => {
@@ -253,76 +269,79 @@ export default function ChatPage() {
     },
     [addToolResult, agentName, sendMessage, sessionId]
   );
+  const handleExport = exportDoc
   return (
-    <div className="app h-screen">
-      <ResizablePanelGroup direction="horizontal" className="w-full">
-        <ResizablePanel defaultSize={50}>
-          <Conversation className=" h-full overflow-hidden relative">
-            <ConversationContent className="w-full">
-              {messages
-                .filter((message) =>
-                  message.parts.some(
-                    (part) => part.type === "text" || part.type === "reasoning"
-                  )
-                )
-                .map((message, messageIndex) => (
-                  <Message
-                    key={`${message.id}-${messageIndex}`}
-                    className={`w-full [&>div]:max-w-[100%] ${message.id}`}
-                    from={message.role}
-                  >
-                    <MessageContent className="w-full">
-                      {/* 处理AI的回答 */}
 
-                      {message.parts.map((part, i) => {
-                        switch (part.type) {
-                          // 思考过程
-                          case "reasoning":
-                            return (
-                              <CustomReason
-                                key={`${message.id}-${i}-reasoning`}
-                                status={status}
-                                part={part}
-                              />
-                            );
-                          // 普通消息，包括用户和ai的输出
-                          case "text":
-                            if (part.text.trim() === "") {
-                              return null;
-                            }
-                            return (
-                              <CustomMessage
-                                key={`${message.id}-${i}-text`}
-                                part={part}
-                              />
-                            );
-                          default:
+
+    <ResizablePanelGroup direction="horizontal" className="w-full">
+      <ResizablePanel defaultSize={50}>
+        <Conversation className=" h-full overflow-hidden relative">
+          <ConversationContent className="w-full">
+            {messages
+              .filter((message) =>
+                message.parts.some(
+                  (part) => part.type === "text" || part.type === "reasoning"
+                )
+              )
+              .map((message, messageIndex) => (
+                <Message
+                  key={`${message.id}-${messageIndex}`}
+                  className={`w-full [&>div]:max-w-[100%] ${message.id}`}
+                  from={message.role}
+                >
+                  <MessageContent className="w-full">
+                    {/* 处理AI的回答 */}
+
+                    {message.parts.map((part, i) => {
+                      switch (part.type) {
+                        // 思考过程
+                        case "reasoning":
+                          return (
+                            <CustomReason
+                              key={`${message.id}-${i}-reasoning`}
+                              status={status}
+                              part={part}
+                            />
+                          );
+                        // 普通消息，包括用户和ai的输出
+                        case "text":
+                          if (part.text.trim() === "") {
                             return null;
-                        }
-                      })}
-                      {message.role === "assistant" &&
-                        messageIndex === messages.length - 1 &&
-                        status === "ready" && (
-                          <Actions>
-                            <Action onClick={() => regenerate()} label="Retry">
-                              <RefreshCcwIcon className="size-3" />
-                            </Action>
-                            <Action
-                              onClick={() =>
-                                navigator.clipboard.writeText(
-                                  message.parts
-                                    .filter((part) => part.type === "text")
-                                    .map((part) => part.text)
-                                    .join("")
-                                )
-                              }
-                              label="Copy"
-                            >
-                              <CopyIcon className="size-3" />
-                            </Action>
-                          </Actions>
-                        )}
-                      {message.metadata?.totalCount !== undefined && (
+                          }
+                          return (
+                            <CustomMessage
+                              key={`${message.id}-${i}-text`}
+                              part={part}
+                            />
+                          );
+                        default:
+                          return null;
+                      }
+                    })}
+                    {message.role === "assistant" &&
+                      messageIndex === messages.length - 1 &&
+                      status === "ready" && (
+                        <Actions>
+                          <Action onClick={() => regenerate()} label="Retry">
+                            <RefreshCcwIcon className="size-3" />
+                          </Action>
+                          <Action
+                            onClick={() =>
+                              navigator.clipboard.writeText(
+                                message.parts
+                                  .filter((part) => part.type === "text")
+                                  .map((part) => part.text)
+                                  .join("")
+                              )
+                            }
+                            label="Copy"
+                          >
+                            <CopyIcon className="size-3" />
+                          </Action>
+                        </Actions>
+                      )}
+                    {message.metadata?.totalCount !== undefined && (
+                      <>
                         <div className="flex items-center gap-2">
                           <div className="text-sm text-muted-foreground">
                             生成进度：{message.metadata?.completedCount}/
@@ -336,121 +355,140 @@ export default function ChatPage() {
                             }
                           />
                         </div>
-                      )}
-                    </MessageContent>
-                  </Message>
-                ))}
-              {/* 加载 */}
-              {status === "submitted" && <Loading />}
-              {/* 提示词输入 */}
-              <PromptInput
-                onSubmit={status === "ready" ? handleSubmit : handleStop}
-                className={
-                  messages.length > 0
-                    ? "w-full sticky bottom-4 bg-background/90 backdrop-blur-sm"
-                    : "w-11/12 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-                }
-              >
-                {/* 文件列表 */}
-                <FileList fileList={fileList} onRemoveFile={removeFile} />
-                <PromptInputTextarea
-                  className="my-2"
-                  placeholder="想说些什么？"
-                  onChange={(e) => setUserPrompt(e.target.value)}
-                  value={userPrompt}
-                />
-                <Separator />
-                {/* 工具栏，包含Yolo Mode和Parser选择 */}
-                <PromptInputToolbar className="m-2">
-                  <PromptInputTools className="space-x-0.5">
-                    {/* Yolo Mode按钮 */}
-                    <YoloButton yoloMode={yoloMode} setYoloMode={setYoloMode} />
-                    {/* 解析器选择器 */}
-                    <ParserSelector
-                      handleParserChange={handleParserChange}
-                      parser={parser}
-                    />
-                    <UploadFileButton
-                      onUpload={(file) => addFile(sessionId, file, parser)}
-                    />
-
-                    {/* 历史会话选择器 - 只显示存储的对话 */}
-                    {historySessions.length > 0 && (
-                      <HistorySelector
-                        historySessions={historySessions}
-                        sessionId={sessionId}
-                        handleHitorySessionChange={handleHitorySessionChange}
-                      />
+                        {
+                          (message.metadata?.totalCount > 0 && message.metadata?.totalCount === message.metadata?.completedCount) && (
+                            <Button className="w-full mt-4" onClick={() => handleExport(message)}>
+                              导出
+                            </Button>
+                          )
+                        }
+                      </>
                     )}
-                    {/* 新建会话按钮 */}
-                    {messages.length > 0 && (
-                      <CreateNewChat handleNewSession={handleNewSession} />
-                    )}
-                  </PromptInputTools>
-                  <PromptInputSubmit
-                    disabled={status === "ready" && !userPrompt}
-                    status={status}
+                  </MessageContent>
+                </Message>
+              ))}
+            {/* 加载 */}
+            {status === "submitted" && <Loading />}
+            {/* 提示词输入 */}
+            <PromptInput
+              onSubmit={status === "ready" ? handleSubmit : handleStop}
+              className={
+                messages.length > 0
+                  ? "w-full sticky bottom-4 bg-background/90 backdrop-blur-sm"
+                  : "w-11/12 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+              }
+            >
+              {/* 文件列表 */}
+              <FileList fileList={fileList} onRemoveFile={removeFile} />
+              <PromptInputTextarea
+                className="my-2"
+                placeholder="想说些什么？"
+                onChange={(e) => setUserPrompt(e.target.value)}
+                value={userPrompt}
+              />
+              <Separator />
+              {/* 工具栏，包含Yolo Mode和Parser选择 */}
+              <PromptInputToolbar className="m-2 space-x-1">
+                <PromptInputTools className="space-x-0.5 flex-wrap w-full flex">
+                  {/* Yolo Mode按钮 */}
+                  <YoloButton yoloMode={yoloMode} setYoloMode={setYoloMode} />
+                  {/* 解析器选择器 */}
+                  <ParserSelector
+                    handleParserChange={handleParserChange}
+                    parser={parser}
                   />
-                </PromptInputToolbar>
-              </PromptInput>
-              <ConversationScrollButton className="bottom-1/5" />
-            </ConversationContent>
-          </Conversation>
-        </ResizablePanel>
-        <ResizableHandle />
-        {/* 右侧展示实际产出的结构化信息，试题等, 已被确认和存储的展示在右侧，未被确认的展示在对话框中 */}
-        <ResizablePanel defaultSize={50}>
-          <Conversation className=" h-full overflow-hidden relative">
-            <ConversationContent className="w-full space-y-4">
-              {/* 工具调用输入渲染 */}
-              {messages
-                .filter(
-                  (message) =>
-                    message.role === "assistant" &&
-                    message.parts.some((part) => part.type.startsWith("tool-"))
-                )
-                .map((message, index) => {
-                  return (
-                    <ToolCallInputRender
-                      key={`tool-call-input-${message.id}-${index}`}
-                      message={message}
-                    />
-                  );
-                })}
-              {/* 生成的试题渲染 */}
-              {messages
-                .filter(
-                  (message) =>
-                    message.role === "assistant" &&
-                    message.parts.some((part) => part.type === "data-question")
-                )
-                .map((message, index) => {
-                  return (
-                    <GeneratedQuestionRender
-                      key={`generated-question-${message.id}-${index}`}
-                      message={message}
-                    />
-                  );
-                })}
-              {/* 工具调用对话框 */}
-              {messages
-                .filter((message) => message.role === "assistant")
-                .map((message, index) => {
-                  return (
-                    <HandleToolCallDialog
-                      yoloMode={yoloMode}
-                      key={`tool-call-dialog-${message.id}-${index}`}
-                      message={message}
-                      handleToolResult={handleToolResult}
+
+                  {/* 历史会话选择器 - 只显示存储的对话 */}
+                  {historySessions.length > 0 && (
+                    <HistorySelector
+                      historySessions={historySessions}
                       sessionId={sessionId}
+                      handleHitorySessionChange={handleHitorySessionChange}
                     />
-                  );
-                })}
-              <ConversationScrollButton />
-            </ConversationContent>
-          </Conversation>
-        </ResizablePanel>
-      </ResizablePanelGroup>
+                  )}
+                  {/* 新建会话按钮 */}
+                  {messages.length > 0 && (
+                    <CreateNewChat handleNewSession={handleNewSession} />
+                  )}
+                </PromptInputTools>
+                <UploadFileButton
+                  onUpload={(file) => addFile(sessionId, file, parser)}
+                />
+                <PromptInputSubmit
+                  disabled={status === "ready" && !userPrompt}
+                  status={status}
+                />
+              </PromptInputToolbar>
+            </PromptInput>
+            <ConversationScrollButton className="bottom-1/5" />
+          </ConversationContent>
+        </Conversation>
+      </ResizablePanel>
+      <ResizableHandle />
+      {/* 右侧展示实际产出的结构化信息，试题等, 已被确认和存储的展示在右侧，未被确认的展示在对话框中 */}
+      <ResizablePanel defaultSize={50}>
+        <Conversation className=" h-full overflow-hidden relative">
+          <ConversationContent className="w-full space-y-4">
+            {/* 工具调用输入渲染 */}
+            {messages
+              .filter(
+                (message) =>
+                  message.role === "assistant" &&
+                  message.parts.some((part) => part.type.startsWith("tool-"))
+              )
+              .map((message, index) => {
+                return (
+                  <ToolCallInputRender
+                    key={`tool-call-input-${message.id}-${index}`}
+                    message={message}
+                  />
+                );
+              })}
+            {/* 生成的试题渲染 */}
+            {messages
+              .filter(
+                (message) =>
+                  message.role === "assistant" &&
+                  message.parts.some((part) => part.type === "data-question")
+              )
+              .map((message, index) => {
+                return (
+                  <GeneratedQuestionRender
+                    key={`generated-question-${message.id}-${index}`}
+                    message={message}
+                  />
+                );
+              })}
+            {/* 工具调用对话框 */}
+            {messages
+              .filter((message) => message.role === "assistant")
+              .map((message, index) => {
+                return (
+                  <HandleToolCallDialog
+                    yoloMode={yoloMode}
+                    key={`tool-call-dialog-${message.id}-${index}`}
+                    message={message}
+                    handleToolResult={handleToolResult}
+                    sessionId={sessionId}
+                  />
+                );
+              })}
+            <ConversationScrollButton />
+          </ConversationContent>
+        </Conversation>
+      </ResizablePanel>
+    </ResizablePanelGroup>
+
+
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <div className="w-full h-full flex-1 overflow-hidden">
+      <Suspense fallback={<Loading />}>
+        <ChatPageContent />
+      </Suspense>
     </div>
   );
 }
